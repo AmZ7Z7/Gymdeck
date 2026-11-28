@@ -177,7 +177,7 @@ export function Collection({ openPage }: { openPage: OpenPage }) {
         <div className="cgrid">
           {slots.map((s) => s.best ? (
             <button className="ccell" key={s.slug} onClick={() => setDetail({ slug: s.slug, id: s.best!.id })}>
-              <Card card={s.best} count={s.count} />
+              <Card card={s.best} count={s.count} lazy />
               {inDeck(s.best.id) && <span className="deckbadge">DECK</span>}
               {atWorkshop(player, s.best.id) && <span className="deckbadge lab">CHEZ BASILE</span>}
             </button>
@@ -195,7 +195,7 @@ export function Collection({ openPage }: { openPage: OpenPage }) {
         <div className="cgrid">
           {allSorted.map((c) => (
             <button className="ccell" key={c.id} onClick={() => setDetail({ slug: c.exerciseSlug, id: c.id })}>
-              <Card card={c} />
+              <Card card={c} lazy />
               {inDeck(c.id) && <span className="deckbadge">DECK</span>}
               {atWorkshop(player, c.id) && <span className="deckbadge lab">CHEZ BASILE</span>}
             </button>

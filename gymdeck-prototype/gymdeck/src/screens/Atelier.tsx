@@ -256,7 +256,7 @@ function GradePicker({ onClose, onPick }: { onClose: () => void; onPick: (id: st
           <div className="cgrid">
             {list.map((c) => (
               <button key={c.id} className="ccell pick" onClick={() => onPick(c.id)} aria-label={`${exerciseBySlug(c.exerciseSlug).name} ${c.rarity}, ${GRADE_PRICE[c.rarity]} GC`}>
-                <Card card={c} holo={false} />
+                <Card card={c} holo={false} lazy />
                 <span className="gprice">{c.grade ? "Monter · " : ""}<Coin s={14} />{GRADE_PRICE[c.rarity]} GC</span>
                 {g.player.deck.includes(c.id) && <span className="deckbadge">DECK</span>}
               </button>

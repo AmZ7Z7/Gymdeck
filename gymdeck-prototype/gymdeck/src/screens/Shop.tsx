@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { GcPill, LoginDots, OddsSheet, Wordmark } from "@/components/Bits";
 import { useGame } from "@/components/GameProvider";
-import { IconCart, IconChevron } from "@/components/Icons";
+import { IconChevron } from "@/components/Icons";
 import { Sheet } from "@/components/Sheet";
 import { sfx } from "@/lib/sound";
 import { BOOSTER_PRICE_GC, DAILY_LOGIN_GC, GRADE_PRICE, LOGIN_CYCLE, PITY_THRESHOLD, type BoosterKind } from "@/lib/config";

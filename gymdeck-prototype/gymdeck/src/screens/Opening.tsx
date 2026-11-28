@@ -8,8 +8,8 @@ import { Wordmark } from "@/components/Bits";
 import { shareCards } from "@/lib/share";
 import { useGame } from "@/components/GameProvider";
 import { IconBack } from "@/components/Icons";
-import { RARITIES, RARITY_COLOR, RARITY_RANK, type Rarity } from "@/lib/config";
-import { sfx, unlockAudio } from "@/lib/sound";
+import { RARITIES, RARITY_COLOR, type Rarity } from "@/lib/config";
+import { haptic, sfx, unlockAudio } from "@/lib/sound";
 import { LegendaryFX, LegendSparkles } from "@/components/LegendaryFX";
 import { bestDeckIds, deckPower, isTop } from "@/lib/engine";
 import type { OwnedCard } from "@/lib/game";
@@ -53,17 +53,14 @@ export function Opening({ go }: { go: (t: Tab) => void }) {
 /* ───────────────────────── Le paquet ───────────────────────── */
 
 /** Lumière qui sort du paquet : toujours la même, pour ne rien dévoiler du tirage. */
-const lightFor = (_best: Rarity) => "#f4ffc4";
+const LIGHT = "#f4ffc4";
 
 function PackStage({ go, onBurst }: { go: (t: Tab) => void; onBurst: (color: string) => void }) {
   const g = useGame();
   const o = g.opening!;
   const [step, setStep] = useState<"idle" | "charge" | "tear">("idle");
-
-  // Meilleure rareté du tirage (déjà enregistré dès le toucher) : sert à teinter la lumière.
-  const bestRef = useRef<Rarity>("C");
-  const drawn = o.cardIds.map((id) => g.player.cards.find((c) => c.id === id)).filter((c): c is OwnedCard => !!c);
-  if (drawn.length) bestRef.current = drawn.reduce((b, c) => (RARITY_RANK[c.rarity] > RARITY_RANK[b] ? c.rarity : b), "C" as Rarity);
+  const timers = useRef<number[]>([]);
+  useEffect(() => () => timers.current.forEach((t) => window.clearTimeout(t)), []);
 
   const open = () => {
     if (step !== "idle") return;
@@ -71,16 +68,16 @@ function PackStage({ go, onBurst }: { go: (t: Tab) => void; onBurst: (color: str
     setStep("charge");
     g.openNow(); // tirage généré et sauvegardé immédiatement, avant l'animation
     sfx.charge(0.95);
-    try { navigator.vibrate?.([20, 40, 30, 40, 40]); } catch { /* ignoré */ }
-    window.setTimeout(() => { setStep("tear"); sfx.tear(); try { navigator.vibrate?.(60); } catch { /* ignoré */ } }, 950);
-    window.setTimeout(() => sfx.burst(), 1230);
-    window.setTimeout(() => onBurst(lightFor(bestRef.current)), 1380);
+    haptic([20, 40, 30, 40, 40]);
+    const at = (ms: number, fn: () => void) => timers.current.push(window.setTimeout(fn, ms));
+    at(950, () => { setStep("tear"); sfx.tear(); haptic(60); });
+    at(1230, () => sfx.burst());
+    at(1380, () => onBurst(LIGHT));
   };
 
   const charging = step === "charge";
   const tearing = step === "tear";
-  const light = lightFor(bestRef.current);
-  const rainbow = false;
+  const light = LIGHT;
 
   return (
     <div className="stage">
@@ -109,8 +106,8 @@ function PackStage({ go, onBurst }: { go: (t: Tab) => void; onBurst: (color: str
         />
         {(charging || tearing) && (
           <motion.div
-            className={`packrays ${tearing && rainbow ? "rainbow" : ""}`}
-            style={tearing && !rainbow ? { background: `repeating-conic-gradient(from 0deg, ${light} 0 4deg, transparent 4deg 14deg)` } : undefined}
+            className="packrays"
+            style={tearing ? { background: `repeating-conic-gradient(from 0deg, ${light} 0 4deg, transparent 4deg 14deg)` } : undefined}
             initial={{ opacity: 0, rotate: 0, scale: 0.8 }}
             animate={tearing ? { opacity: 1, rotate: 140, scale: 1.25 } : { opacity: [0, 0.8], rotate: 70, scale: 1 }}
             transition={{ duration: tearing ? 0.55 : 0.95, ease: "easeIn" }}
@@ -256,10 +253,14 @@ function Cards({ go, dealt }: { go: (t: Tab) => void; dealt: boolean }) {
   const [holding, setHolding] = useState<number | null>(null); // doigt posé longtemps sur une carte : on voit sa couleur
   const [tilt, setTilt] = useState({ x: 0, y: 0 }); // inclinaison de la carte sous le doigt, entre -1 et 1
   const holdTimer = useRef<number | null>(null);
+  const timers = useRef<number[]>([]);
   const shakeCtl = useAnimationControls();
   const [area, box] = useBox<HTMLDivElement>();
+  const later = (ms: number, fn: () => void) => timers.current.push(window.setTimeout(fn, ms));
 
   useEffect(() => { if (dealt) sfx.deal(5); }, [dealt]);
+  // en quittant l'écran, plus aucun son ni effet en retard
+  useEffect(() => () => { timers.current.forEach((t) => window.clearTimeout(t)); if (holdTimer.current) window.clearTimeout(holdTimer.current); }, []);
 
   useEffect(() => {
     if (!intro) return;
@@ -287,12 +288,12 @@ function Cards({ go, dealt }: { go: (t: Tab) => void; dealt: boolean }) {
     if (r === "LR") {
       sfx.legendary();
       setLegend("boom");
-      window.setTimeout(() => setLegend(null), 3000);
+      later(3000, () => setLegend(null));
     } else {
-      window.setTimeout(() => sfx.reveal(r), isTop(r) ? 260 : 130);
+      later(isTop(r) ? 260 : 130, () => sfx.reveal(r));
     }
     if (isTop(r)) {
-      try { navigator.vibrate?.([40, 40, 80]); } catch { /* ignoré */ }
+      haptic([40, 40, 80]);
       const big = r === "LR";
       void shakeCtl.start({ x: big ? [0, -16, 16, -13, 13, -9, 9, -5, 5, 0] : [0, -9, 9, -7, 7, -4, 4, 0], y: big ? [0, 7, -7, 5, -5, 2, 0] : 0, transition: { duration: big ? 0.8 : 0.5 } }); // l'écran tremble
     }
@@ -307,8 +308,8 @@ function Cards({ go, dealt }: { go: (t: Tab) => void; dealt: boolean }) {
       sfx.flip();
       setCharging(i);
       setLegend("charge"); sfx.legendCharge();
-      try { navigator.vibrate?.([30, 60, 30, 60, 30, 60, 40, 40, 40, 40, 80]); } catch { /* ignoré */ }
-      window.setTimeout(() => { setCharging(null); flipNow(i); }, 1900);
+      haptic([30, 60, 30, 60, 30, 60, 40, 40, 40, 40, 80]);
+      later(1900, () => { setCharging(null); flipNow(i); });
     } else {
       flipNow(i);
     }
@@ -350,16 +351,19 @@ function Cards({ go, dealt }: { go: (t: Tab) => void; dealt: boolean }) {
   };
 
   // Clavier (ordinateur) : flèches pour naviguer, Entrée / espace pour toucher la carte.
+  const keys = useRef({ act, goTo, idx });
+  keys.current = { act, goTo, idx };
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "ArrowRight") act(1);
-      else if (e.key === "ArrowLeft") act(-1);
-      else if (e.key === "Backspace") goTo(idx - 1);
-      else if (e.key === "Enter" || e.key === " ") { e.preventDefault(); tap(); }
+      const k = keys.current;
+      if (e.key === "ArrowRight") k.act(1);
+      else if (e.key === "ArrowLeft") k.act(-1);
+      else if (e.key === "Backspace") k.goTo(k.idx - 1);
+      else if (e.key === "Enter" || e.key === " ") { e.preventDefault(); k.act(-1); }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  });
+  }, []);
 
   /* Gestes : toucher = tap ; glisser = changer de carte. Géré à la main pour que les deux ne se gênent jamais. */
   const press = useRef<{ x: number; t: number; i: number | null; moved: boolean } | null>(null);
@@ -375,7 +379,7 @@ function Cards({ go, dealt }: { go: (t: Tab) => void; dealt: boolean }) {
       holdTimer.current = window.setTimeout(() => {
         if (press.current && !press.current.moved) {
           setHolding(idx);
-          try { navigator.vibrate?.(14); } catch { /* ignoré */ }
+          haptic(14);
         }
       }, 230);
     }

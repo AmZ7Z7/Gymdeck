@@ -212,8 +212,8 @@ export function listCard(s: PlayerState, rng: Rng, cardId: string, price: number
   return { ok: true, state: { ...s, cards: s.cards.filter((c) => c.id !== cardId), market: { ...m, auctions: [...m.auctions, auction] } } };
 }
 
-/** Annuler une vente : seulement si personne n'a enchéri. */
-export function cancelAuction(s: PlayerState, auctionId: string): Result<{ state: PlayerState }> {
+/** Annuler une vente : seulement si personne n'a enchéri. `now` : heure du marché (pour l'historique). */
+export function cancelAuction(s: PlayerState, auctionId: string, now: number): Result<{ state: PlayerState }> {
   const m = s.market ?? emptyMarket();
   const a = m.auctions.find((x) => x.id === auctionId);
   if (!a || a.seller !== ME) return { ok: false, error: "Vente introuvable." };
@@ -223,7 +223,7 @@ export function cancelAuction(s: PlayerState, auctionId: string): Result<{ state
     ok: true,
     state: {
       ...s, seq: s.seq + 1, cards: [...s.cards, back],
-      market: { ...pushHistory(m, { at: Date.now(), kind: "cancelled", card: a.card, price: 0 }), auctions: m.auctions.filter((x) => x.id !== a.id) },
+      market: { ...pushHistory(m, { at: now, kind: "cancelled", card: a.card, price: 0 }), auctions: m.auctions.filter((x) => x.id !== a.id) },
     },
   };
 }

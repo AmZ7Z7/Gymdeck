@@ -4,7 +4,6 @@ import { motion } from "framer-motion";
 import { useMemo } from "react";
 
 const hue = (h: number, l = 62) => `hsl(${h} 100% ${l}%)`;
-const RAINBOW = "conic-gradient(from 0deg, #ff3b6b, #ffb020, #f6ff3b, #2dff8a, #3cc4ff, #8a5bff, #ff4fa3, #ff3b6b)";
 
 /**
  * Cinématique « légendaire » : montée en puissance (la lumière arc-en-ciel est aspirée depuis les bords,
@@ -156,5 +155,3 @@ export function LegendSparkles({ cardW }: { cardW: number }) {
     </div>
   );
 }
-
-export { RAINBOW };

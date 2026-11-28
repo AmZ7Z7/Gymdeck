@@ -12,7 +12,7 @@ import { DUEL } from "@/lib/config";
 import { CONSIGNES, teamHp } from "@/lib/duel";
 import { seasonEndsIn, seasonOf } from "@/lib/progress";
 import { botById } from "@/lib/social";
-import type { OpenPage, Tab } from "@/app/page";
+import type { Tab } from "@/app/page";
 import { monthName, RankingBody } from "./Social";
 
 const OUT: Record<string, string> = { win: "Victoire", loss: "Défaite", draw: "Égalité" };
@@ -21,7 +21,7 @@ const ago = (ms: number) => {
   return h < 1 ? "à l’instant" : h < 24 ? `il y a ${h} h` : `il y a ${Math.round(h / 24)} j`;
 };
 
-export function Combats({ go, openPage }: { go: (t: Tab) => void; openPage?: OpenPage }) {
+export function Combats({ go }: { go: (t: Tab) => void }) {
   const g = useGame();
   const [rules, setRules] = useState(false);
   const [duel, setDuel] = useState<{ friend?: string } | null>(null);

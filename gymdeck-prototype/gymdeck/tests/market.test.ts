@@ -91,10 +91,11 @@ describe("marché aux enchères", () => {
     const c = s.cards[0]!;
     s = ok(listCard(s, seededRng(1), c.id, 5, 24, T0)).state;
     const id = mine(s).id;
-    const back = ok(cancelAuction(s, id)).state;
+    const back = ok(cancelAuction(s, id, T0 + HOUR)).state;
     expect(back.cards.length).toBe(s.cards.length + 1);
+    expect(back.market!.history[0]).toMatchObject({ kind: "cancelled", at: T0 + HOUR });
     const bid = { ...s, market: { ...s.market!, auctions: s.market!.auctions.map((a) => (a.id === id ? { ...a, bidder: "Karim92", currentBid: 9 } : a)) } };
-    expect(cancelAuction(bid, id).ok).toBe(false);
+    expect(cancelAuction(bid, id, T0 + HOUR).ok).toBe(false);
   });
 
   it("fin en dernière minute : l'enchère est prolongée", () => {

@@ -26,6 +26,7 @@ import { unlockAudio } from "@/lib/sound";
 import { TestPanel } from "@/components/TestPanel";
 import { InstallTip } from "@/components/InstallTip";
 import { Card } from "@/components/Card";
+import { useMedia } from "@/components/Bits";
 import type { CardData } from "@/lib/engine";
 import { EXERCISES, RARITIES } from "@/lib/config";
 
@@ -150,11 +151,11 @@ function Shell() {
                       <>
                         {tab === "home" && <Home go={go} openPage={openPage} />}
                         {tab === "collection" && <Collection openPage={openPage} />}
-                        {tab === "gymdeck" && <GymDeckTab go={go} />}
+                        {tab === "gymdeck" && <GymDeckTab />}
                         {tab === "shop" && <Shop openPage={openPage} seg={shopSeg} />}
                         {tab === "market" && <Market seg={shopSeg} />}
-                        {tab === "combats" && <Combats go={go} openPage={openPage} />}
-                        {tab === "profile" && <Profile openPage={openPage} go={go} />}
+                        {tab === "combats" && <Combats go={go} />}
+                        {tab === "profile" && <Profile openPage={openPage} />}
                       </>
                     )}
           </div>
@@ -234,10 +235,12 @@ function DesktopShowcase() {
 }
 
 export default function Page() {
+  // le décor d'ordinateur n'est construit que sur grand écran : sur téléphone, rien n'est téléchargé pour lui
+  const desktop = useMedia("(min-width: 1180px) and (min-height: 700px)");
   return (
     <MotionConfig reducedMotion="user">
-      <DesktopAside />
-      <DesktopShowcase />
+      {desktop && <DesktopAside />}
+      {desktop && <DesktopShowcase />}
       <GameProvider><Shell /></GameProvider>
     </MotionConfig>
   );

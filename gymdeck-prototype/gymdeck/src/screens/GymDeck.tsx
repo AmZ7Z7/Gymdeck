@@ -7,19 +7,17 @@ import { GcPill, Wordmark } from "@/components/Bits";
 import { useGame } from "@/components/GameProvider";
 import { IconBack, IconSearch, Shield, Swords } from "@/components/Icons";
 import { Sheet } from "@/components/Sheet";
-import { DECK_SIZE, EXERCISES, GROUPS, RARITIES, RARITY_COLOR, RARITY_RANK, exerciseBySlug, type Rarity } from "@/lib/config";
+import { DECK_SIZE, DUEL, EXERCISES, GROUPS, RARITIES, RARITY_COLOR, RARITY_RANK, exerciseBySlug, type Rarity } from "@/lib/config";
 import { bestDeckIds, deckPower, deckTotals } from "@/lib/engine";
 import type { OwnedCard } from "@/lib/game";
-import type { Tab } from "@/app/page";
 import { BonusLine, GroupTag } from "@/components/CombatBits";
 import { CONSIGNES, teamHp } from "@/lib/duel";
-import { DUEL } from "@/lib/config";
 import { sfx } from "@/lib/sound";
 
 const fmtPct = (v: number) => `${v.toFixed(1).replace(".", ",")} %`;
 const fmt = (n: number) => n.toLocaleString("fr-FR");
 
-export function GymDeckTab({ go }: { go: (t: Tab) => void }) {
+export function GymDeckTab() {
   const g = useGame();
   const { player } = g;
   const [picker, setPicker] = useState(false);
@@ -246,7 +244,7 @@ function DeckPicker({ onClose }: { onClose: () => void }) {
                   const sel = draft.includes(c.id);
                   return (
                     <button key={c.id} className={`pickcell ${sel ? "sel" : ""}`} aria-pressed={sel} onClick={() => toggle(c)}>
-                      <Card card={c} />
+                      <Card card={c} lazy />
                       {sel && <span className="ck">✓</span>}
                     </button>
                   );

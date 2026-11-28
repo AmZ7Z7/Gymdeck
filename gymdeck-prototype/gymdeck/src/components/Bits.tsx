@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import {
   DISCARD_GC, LR_PITY_THRESHOLD, NORMAL_WEIGHTS, PITY_THRESHOLD, RARITIES, RARITY_COLOR, SESSION_WEIGHTS, SHARDS_DISCARD, STAT_RANGE,
   STREAK_BOOSTER_EVERY, WELCOME2_WEIGHTS,
@@ -58,6 +58,15 @@ export function useNow(ms = 30000): Date {
     return () => clearInterval(t);
   }, [ms]);
   return now;
+}
+
+/** Vrai quand la requête média est vérifiée (faux au premier rendu côté serveur). */
+export function useMedia(query: string): boolean {
+  return useSyncExternalStore(
+    (notify) => { const m = window.matchMedia(query); m.addEventListener("change", notify); return () => m.removeEventListener("change", notify); },
+    () => window.matchMedia(query).matches,
+    () => false,
+  );
 }
 
 export function formatDuration(msLeft: number): string {

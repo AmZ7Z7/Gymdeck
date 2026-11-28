@@ -9,9 +9,8 @@ import { Sheet } from "@/components/Sheet";
 import { RARITY_RANK } from "@/lib/config";
 import { deckPower } from "@/lib/engine";
 import { fairValue } from "@/lib/market";
-import { SEASON_TIERS, seasonEndsIn, seasonOf } from "@/lib/progress";
-import { FRIEND_SUGGESTIONS, botById, botOffers, botPower, botShowcase, leaderboard, type Bot } from "@/lib/social";
-import { TRADE_DAILY_MAX } from "@/lib/social";
+import { SEASON_TIERS } from "@/lib/progress";
+import { FRIEND_SUGGESTIONS, TRADE_DAILY_MAX, botById, botOffers, botPower, botShowcase, leaderboard, type Bot } from "@/lib/social";
 import { recordShort } from "@/lib/duel";
 import { sfx } from "@/lib/sound";
 
@@ -174,7 +173,7 @@ function TradeSheet({ bot, onClose }: { bot: Bot; onClose: () => void }) {
           <div className="cgrid four">
             {mineAll.map((c) => (
               <button key={c.id} className={`ccell pick ${give === c.id ? "sel" : ""}`} onClick={() => { setGive(c.id); setMsg(null); }}>
-                <Card card={c} holo={false} /><span className="val"><Coin s={12} />{fairValue(c)}</span>
+                <Card card={c} holo={false} lazy /><span className="val"><Coin s={12} />{fairValue(c)}</span>
               </button>
             ))}
           </div>

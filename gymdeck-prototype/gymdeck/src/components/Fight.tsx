@@ -12,7 +12,6 @@ import {
   POSTURE_INFO, aiMove, capCheck, capacityOf, capacityText, groupOf, makeFighter, playRound, startFight, teamHp,
   type DuelRecord, type FCard, type Fight, type Move, type Opponent, type RoundLog, type SideRound,
 } from "@/lib/duel";
-import type { CardData } from "@/lib/engine";
 import { secureRng } from "@/lib/rng";
 import { shareVictory } from "@/lib/share";
 import { haptic, sfx } from "@/lib/sound";
@@ -325,8 +324,8 @@ function FightScreen({ initial, opp, onUpdate, onDone, onQuit }: {
       <div className={`mat ph-${phase}`}>
         <div className="mat-round">Manche {round} / {DUEL.rounds}<button className="link" onClick={onQuit}>Abandonner</button></div>
         <div className="mslots">
-          <Slot side="me" card={myCard} log={meLog ?? null} foe={themLog ?? null} phase={phase} preview={!revealed} posture={revealed ? meLog!.posture : posture} cap={revealed ? meLog!.cap : cap && check.ok ? capInfo : null} maxFoe={f.them.maxHp} />
-          <Slot side="them" card={theirCard} log={themLog ?? null} foe={meLog ?? null} phase={phase} preview={false} posture={revealed ? themLog!.posture : feintOn ? ai.posture : null} cap={revealed ? themLog!.cap : null} hint={feintOn && !revealed ? "Feinte : tu vois sa posture" : undefined} maxFoe={f.me.maxHp} />
+          <Slot side="me" card={myCard} log={meLog ?? null} foe={themLog ?? null} phase={phase} preview={!revealed} posture={revealed ? meLog!.posture : posture} cap={revealed ? meLog!.cap : cap && check.ok ? capInfo : null} />
+          <Slot side="them" card={theirCard} log={themLog ?? null} foe={meLog ?? null} phase={phase} preview={false} posture={revealed ? themLog!.posture : feintOn ? ai.posture : null} cap={revealed ? themLog!.cap : null} hint={feintOn && !revealed ? "Feinte : tu vois sa posture" : undefined} />
         </div>
       </div>
 
@@ -413,9 +412,9 @@ function Pile({ cards }: { cards: FCard[] }) {
   );
 }
 
-function Slot({ side, card, log, foe, phase, preview, posture, cap, hint, maxFoe }: {
+function Slot({ side, card, log, foe, phase, preview, posture, cap, hint }: {
   side: "me" | "them"; card: FCard | null; log: SideRound | null; foe: SideRound | null; phase: Phase; preview: boolean;
-  posture: Posture | null; cap: ReturnType<typeof capacityOf> | null; hint?: string; maxFoe: number;
+  posture: Posture | null; cap: ReturnType<typeof capacityOf> | null; hint?: string;
 }) {
   const me = side === "me";
   const showFace = !!card && (me || phase !== "choose");

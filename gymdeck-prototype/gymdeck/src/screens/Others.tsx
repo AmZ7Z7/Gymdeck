@@ -3,26 +3,23 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { Card } from "@/components/Card";
 import { Tutorial } from "@/components/Tutorial";
-import type { OpenPage, Tab } from "@/app/page";
+import type { OpenPage } from "@/app/page";
 import { DAY_LABELS, downloadIcs } from "@/lib/reminder";
-import { claimableCount } from "@/lib/progress";
+import { claimableCount, daysBetween, streakNow, trainingDays, weekOf } from "@/lib/progress";
 import { GcPill, OddsSheet, Wordmark } from "@/components/Bits";
 import { useGame } from "@/components/GameProvider";
 import { Sheet } from "@/components/Sheet";
 import { IconBack, IconPencil } from "@/components/Icons";
-import { LOGIN_CYCLE, PITY_THRESHOLD } from "@/lib/config";
 import { completion } from "@/lib/game";
 import { readyCount } from "@/lib/grading";
-import { recordShort } from "@/lib/duel";
 import { getVolume, isMuted, setMuted, setVolume, soundSnapshot, subscribeSound } from "@/lib/sound";
-import { daysBetween, streakNow, trainingDays, weekOf } from "@/lib/progress";
 import { shareStreak } from "@/lib/share";
 import { LegalLinks } from "@/components/LegalPage";
 import { InstallTip } from "@/components/InstallTip";
 import { DEFAULT_PREFS, disablePush, enablePush, loadPrefs, pushConfigured, pushSupport, savePrefs } from "@/lib/push";
 import type { PushPrefs } from "@/lib/cloud";
 
-export function Profile({ openPage, go }: { openPage: OpenPage; go: (t: Tab) => void }) {
+export function Profile({ openPage }: { openPage: OpenPage }) {
   const g = useGame();
   const p = g.player;
   const comp = completion(p);
@@ -46,11 +43,9 @@ export function Profile({ openPage, go }: { openPage: OpenPage; go: (t: Tab) => 
   useSyncExternalStore(subscribeSound, soundSnapshot, () => "0:0.50");
   const muted = isMuted();
   const volume = getVolume();
-  const cycle = p.loginCount % LOGIN_CYCLE;
   const tops = p.cards.filter((c) => c.rarity === "UR" || c.rarity === "LR").length;
   const graded = p.cards.filter((c) => c.grade).length;
   const gradeReady = readyCount(p, g.gameNow());
-  const se = e.season;
 
   const saveName = () => {
     const e = g.setName(name);
@@ -162,7 +157,7 @@ export function Profile({ openPage, go }: { openPage: OpenPage; go: (t: Tab) => 
             <div className="cgrid four">
               {[...p.cards].sort((a, b) => b.obtainedSeq - a.obtainedSeq).map((c) => (
                 <button key={c.id} className={`ccell pick ${e.showcase.includes(c.id) ? "sel" : ""}`} onClick={() => { const r = g.toggleShowcase(c.id); if (r) g.say(r); }}>
-                  <Card card={c} holo={false} />
+                  <Card card={c} holo={false} lazy />
                 </button>
               ))}
             </div>

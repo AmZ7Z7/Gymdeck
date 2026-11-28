@@ -2,7 +2,7 @@
 
 import { DUEL, GROUPS, RARITY_COLOR, CAPACITIES, SECOND_WIND, capIconSrc, type CapKind, type MuscleGroup } from "@/lib/config";
 import { BEATS } from "@/lib/config";
-import { capacityOf, capacityText, combatPower, deckBonus, groupOf, groupShort, teamHp, POSTURE_INFO } from "@/lib/duel";
+import { capacityOf, capacityText, deckBonus, groupOf, groupShort, POSTURE_INFO } from "@/lib/duel";
 import type { CardData } from "@/lib/engine";
 import { GroupIcon } from "./Icons";
 
@@ -76,8 +76,6 @@ export function BonusLine({ cards }: { cards: CardData[] }) {
   if (parts.length === 0) return <div className="bonusline none">Aucune synergie : regroupe 2 cartes du même groupe, ou prends 5 groupes différents.</div>;
   return <div className="bonusline">{parts.map((p) => <span key={p}>{p}</span>)}</div>;
 }
-
-export const deckStats = (cards: CardData[]) => ({ hp: teamHp(cards), power: combatPower(cards) });
 
 /** Règles des combats (courtes : l'essentiel, puis le tableau des capacités). */
 export function RulesBody() {

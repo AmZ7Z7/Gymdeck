@@ -10,12 +10,18 @@ import "@fontsource/barlow-condensed/700.css";
 import "./globals.css";
 import "./card-fx.css";
 
+const DESCRIPTION = "Le jeu de cartes à collectionner de la muscu : chaque séance validée te rapporte un booster de 5 cartes. Gratuit, sur téléphone.";
+
 export const metadata: Metadata = {
-  title: "GymDeck",
-  description: "Ta séance, ton booster.",
+  metadataBase: new URL("https://gymdeck.fr"),
+  title: { default: "GymDeck — Ta séance, ton booster.", template: "%s · GymDeck" },
+  description: DESCRIPTION,
   manifest: "/manifest.webmanifest",
   icons: { icon: "/icon-192.png?v=2", apple: "/apple-touch-icon.png?v=2" },
   appleWebApp: { capable: true, title: "GymDeck", statusBarStyle: "black-translucent" },
+  // aperçu quand le lien est partagé (messageries, réseaux sociaux, CV)
+  openGraph: { type: "website", siteName: "GymDeck", title: "GymDeck — Ta séance, ton booster.", description: DESCRIPTION, locale: "fr_FR", images: [{ url: "/icon-512.png", width: 512, height: 512, alt: "GymDeck" }] },
+  twitter: { card: "summary", title: "GymDeck — Ta séance, ton booster.", description: DESCRIPTION, images: ["/icon-512.png"] },
 };
 
 export const viewport: Viewport = {

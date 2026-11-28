@@ -15,13 +15,15 @@ export function Sheet({
 }: { onClose: () => void; children: React.ReactNode; variant?: "center" | "bottom" | "full"; label: string }) {
   const [root, setRoot] = useState<HTMLElement | null>(null);
   const dlg = useRef<HTMLDivElement>(null);
+  const closeRef = useRef(onClose);
+  closeRef.current = onClose;
 
   useEffect(() => {
     setRoot(document.getElementById("app-root"));
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") closeRef.current(); };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
+  }, []);
 
   // Place le focus dans la fenêtre (lecteurs d'écran / clavier), sans voler le focus d'un champ déjà actif.
   useEffect(() => {

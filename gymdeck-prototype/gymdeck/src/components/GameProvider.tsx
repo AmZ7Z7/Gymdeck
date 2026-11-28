@@ -10,12 +10,12 @@ import { cancelAuction as cancelAuctionFn, emptyMarket, listCard as listCardFn, 
 import { secureRng } from "@/lib/rng";
 import {
   claimAchievement as claimAchFn, claimMission as claimMissionFn, claimSeason as claimSeasonFn, claimSet as claimSetFn,
-  claimStreak as claimStreakFn, claimPass as claimPassFn, claimChallenge as claimChallengeFn, addPassXp, seasonOf, toggleDeclaredDay, track, type EventKind, type Extra,
+  claimStreak as claimStreakFn, claimPass as claimPassFn, claimChallenge as claimChallengeFn, addPassXp, toggleDeclaredDay, track, type EventKind, type Extra,
 } from "@/lib/progress";
 import {
   addFriend as addFriendFn, finalRank, normalizeState, proposeTrade, removeFriend as removeFriendFn, toggleShowcase as toggleShowcaseFn, botById, botDeck,
 } from "@/lib/social";
-import { deckPower, makeCard, revealOrder, type CardData } from "@/lib/engine";
+import { deckPower, makeCard, revealOrder } from "@/lib/engine";
 import { finishAll, gradedStats, revealGrading as revealGradingFn, submitGrading as submitGradingFn, submitUpgrade as submitUpgradeFn, type GradeReveal, type GradingJob } from "@/lib/grading";
 import {
   beginDuel as beginDuelFn, duelsLeft as duelsLeftFn, equalize, findMatch, finishDuel, runDefenses,
@@ -28,12 +28,11 @@ import { changedElsewhere, startupChoice, type SyncInfo } from "@/lib/sync";
 import { disablePush } from "@/lib/push";
 import { addGuestCards, loadGuest, saveGuest } from "@/lib/guest";
 import { DEMO_MAX_AGE_MS, DEMO_STORAGE_KEY, demoState, isDemoPath } from "@/lib/demo";
+import { DECK_SIZE, type BoosterKind, type MuscleGroup, type Rarity } from "@/lib/config";
+import { sfx } from "@/lib/sound";
 
 /** Accueil ouvert directement sur le formulaire d'inscription (lien « Créer un vrai compte » de la démo). */
 export const SIGNUP_HASH = "inscription";
-import type { MuscleGroup, Rarity } from "@/lib/config";
-import { sfx } from "@/lib/sound";
-import { DECK_SIZE, type BoosterKind } from "@/lib/config";
 
 const STORAGE_KEY = "gymdeck:proto:v1";
 const ACCOUNT_KEY = "gymdeck:account:v1";
@@ -257,10 +256,10 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
     try { if (a) localStorage.setItem(ACCOUNT_KEY, JSON.stringify(a)); else localStorage.removeItem(ACCOUNT_KEY); } catch { /* ignoré */ }
   }, []);
 
-  /** Applique une action et enregistre l'événement pour les missions, la série et la saison. */
   /** Horloge du jeu : l'heure réelle + un décalage de jours (outil de test). */
   const clock = () => new Date(Date.now() + (live.current.player.extra?.dayShift ?? 0) * 86_400_000);
-  const trk = (p: PlayerState, kind: EventKind, n = 1) => track(p, kind, secureRng, parisDay(clock()), finalRank, n);
+  /** Applique une action et enregistre l'événement pour les missions, la série et la saison. */
+  const trk =(p: PlayerState, kind: EventKind, n = 1) => track(p, kind, secureRng, parisDay(clock()), finalRank, n);
 
   useEffect(() => {
     const demo = isDemoPath(window.location.pathname);
@@ -597,7 +596,8 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
     },
 
     cancelAuction: (auctionId) => {
-      const r = cancelAuctionFn(live.current.player, auctionId);
+      const p = live.current.player;
+      const r = cancelAuctionFn(p, auctionId, marketNow(p.market, Date.now()));
       if (!r.ok) return r.error;
       commit({ ...live.current, player: r.state });
       return null;

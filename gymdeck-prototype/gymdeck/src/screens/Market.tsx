@@ -82,7 +82,7 @@ export function Market({ seg }: { seg?: React.ReactNode }) {
               {browse.map((a) => (
                 <button className={`acell ${a.bidder === ME ? "lead" : ""}`} key={a.id} onClick={() => setOpen(a.id)} aria-label={`${exerciseBySlug(a.card.exerciseSlug).name} ${a.card.rarity}, ${a.bidder ? "offre actuelle" : "mise de départ"} ${priceShown(a)} GC, fin dans ${left(a, now)}`}>
                   {a.bidder === ME && <span className="atag lead">EN TÊTE</span>}
-                  <div className="acard"><Card card={cardOf(a)} /></div>
+                  <div className="acard"><Card card={cardOf(a)} lazy /></div>
                   <div className="afoot">
                     <span className="aby">{a.bidder ? "Offre actuelle" : "Mise de départ"}</span>
                     <span className="price"><Coin />{priceShown(a)}</span>
@@ -116,7 +116,7 @@ export function Market({ seg }: { seg?: React.ReactNode }) {
           {sellable.length === 0 ? <div className="empty">Aucune carte à vendre pour l’instant.</div> : (
             <div className="cgrid">
               {[...sellable].sort((a, b) => RARITY_RANK[b.rarity] - RARITY_RANK[a.rarity] || b.atq + b.def - (a.atq + a.def)).map((c) => (
-                <button className="ccell" key={c.id} onClick={() => setSelling(c.id)}><Card card={c} /></button>
+                <button className="ccell" key={c.id} onClick={() => setSelling(c.id)}><Card card={c} lazy /></button>
               ))}
             </div>
           )}

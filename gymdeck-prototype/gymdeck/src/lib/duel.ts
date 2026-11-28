@@ -107,9 +107,6 @@ export function capacityText(kind: CapKind, v: number): string {
   }
 }
 
-/** Valeurs SSR / UR / LR d'une capacité, pour le tableau des règles. */
-export const capacityValues = (g: MuscleGroup) => CAPACITIES[g].values;
-
 // ───────────── Combat pas à pas ─────────────
 
 export interface FCard { key: string; card: CardData; atq: number; def: number; replay?: boolean }

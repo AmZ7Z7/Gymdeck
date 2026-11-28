@@ -3,7 +3,7 @@ import Link from "next/link";
 import { LegalPage } from "@/components/LegalPage";
 import { HOST, LEGAL } from "@/lib/legal";
 
-export const metadata: Metadata = { title: "Mentions légales · GymDeck" };
+export const metadata: Metadata = { title: "Mentions légales" };
 
 export default function MentionsLegales() {
   return (

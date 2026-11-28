@@ -17,8 +17,13 @@ export function passiveLabel(p: Passive): string {
   return passiveLines(p).join(" · ") + " du deck";
 }
 
-/** `hideStats` : aperçu (Forge) où ATQ et DEF ne sont pas encore tirées. */
-export function Card({ card, count, holo = true, cap = true, hideStats = false }: { card: CardData; count?: number; holo?: boolean; cap?: boolean; hideStats?: boolean }) {
+/**
+ * `hideStats` : aperçu (Forge) où ATQ et DEF ne sont pas encore tirées.
+ * `lazy` : dans les longues grilles, les images ne se chargent qu'en approchant de l'écran.
+ */
+export function Card({ card, count, holo = true, cap = true, hideStats = false, lazy = false }: {
+  card: CardData; count?: number; holo?: boolean; cap?: boolean; hideStats?: boolean; lazy?: boolean;
+}) {
   const L = FRAME_LAYOUT[card.rarity];
   const ex = exerciseBySlug(card.exerciseSlug);
   const bandH = (L.statsBottom - L.statsTop) * 144; // en cqw
@@ -34,7 +39,7 @@ export function Card({ card, count, holo = true, cap = true, hideStats = false }
       className={`card ${card.grade ? "graded" : ""} ${holo ? `fxl fxl-${tier} fxl-${card.rarity}` : ""}`}
       style={{ ["--rc" as string]: color, ...(holo ? { ["--fmask" as string]: `url(/assets/frames/${card.rarity}.webp)` } : {}) }}
     >
-      <img className="frame" src={`/assets/frames/${card.rarity}.webp`} alt="" draggable={false} decoding="async" />
+      <img className="frame" src={`/assets/frames/${card.rarity}.webp`} alt="" draggable={false} decoding="async" loading={lazy ? "lazy" : undefined} />
       {/* lumière derrière le personnage, à partir de SSR : elle ne colore pas l'illustration */}
       {card.rarity === "LR" && <span className="artveil" aria-hidden />}
       {(tier === "metal" || tier === "holo") && <span className={`artlight artlight-${card.rarity}`} aria-hidden />}
@@ -43,6 +48,8 @@ export function Card({ card, count, holo = true, cap = true, hideStats = false }
         src={ex.image}
         alt={ex.name}
         draggable={false}
+        decoding="async"
+        loading={lazy ? "lazy" : undefined}
         style={{
           top: "8.5%", height: `${L.nameTop * 100 - 10}%`,
           ...(ex.fit ? { transform: `translate(${ex.fit.x ?? 0}%, ${ex.fit.y ?? 0}%) scale(${ex.fit.s ?? 1})` } : {}),
