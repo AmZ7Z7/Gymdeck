@@ -1,19 +1,19 @@
 {
   "name": "gymdeck",
   "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
+  "description": "GymDeck — le jeu de cartes à collectionner de la muscu. Ta séance, ton booster.",
   "scripts": {
-    "test": "vitest run",
-    "simulate": "tsx scripts/simulate.ts",
-    "typecheck": "tsc --noEmit",
     "dev": "next dev",
     "build": "next build",
-    "start": "next start"
+    "start": "next start",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit --noUnusedLocals --noUnusedParameters",
+    "simulate": "tsx scripts/simulate.ts",
+    "captures": "node scripts/captures.mjs captures",
+    "contraste": "node scripts/contraste.mjs"
   },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
+  "author": "Adrien Mariotte",
+  "license": "UNLICENSED",
   "devDependencies": {
     "@types/node": "^26.6.4",
     "@types/react": "^19.3.0",

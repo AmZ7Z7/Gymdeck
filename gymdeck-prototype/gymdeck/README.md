@@ -1,31 +1,47 @@
-# GymDeck — prototype
+# GymDeck
 
-Ta séance, ton booster.
+Ta séance, ton booster. Le jeu de cartes à collectionner de la muscu : chaque séance validée rapporte un booster de 5 cartes.
+En ligne sur [gymdeck.fr](https://gymdeck.fr) · démo sans compte sur [gymdeck.fr/demo](https://gymdeck.fr/demo).
 
 ## Ce qui est en place
-- Boosters (taux affichés, garanties R+ et UR), collection de 32 exercices × 6 raretés, deck de 5 cartes avec passifs UR/LR.
-- Missions, séries de séances, succès, extensions par groupe musculaire (récompense par exercice), calendrier, rappels.
-- Marché aux enchères (joueurs simulés), amis, vitrine, échanges, image de partage.
-- Combats (v11) : PV d'équipe, 5 manches (une carte + une posture Force / Technique / Garde), coups plafonnés à 35 % des PV, jauge et une capacité par combat (7 capacités SSR / UR / LR + Second souffle), IA adverse selon sa consigne, adversaire choisi par chance de victoire simulée (~50 %), premier combat guidé. 5 duels par jour + 2 avec la séance, +10 GC par victoire, défense automatique (+2 GC par attaque repoussée), duel amical entre amis (decks égalisés), classement mensuel.
-- Passe de saison mensuel : 30 paliers de 130 points (séance +100, mission du jour +20, combat +15 / +5, défi de la semaine +150), récompenses en GC et boosters (2 boosters au palier 30). Défi communautaire de la semaine (joueurs simulés).
-- Profil : statistiques (séances par semaine, régularité, combats), réglages (son, volume, thème clair), partage en story (tirage, victoire, série).
-- Navigation en 6 onglets : Accueil, Collection, Deck, Combats, Boutique (Boosters + Marché), Profil.
-- Équilibrage des combats vérifié par simulation sur le vrai code (`tests/duel.test.ts`). Dos de carte avec le logo complet (`tools/card_back.py`).
-- Atelier de Basile : expertise des cartes (note de 1 à 10, prix selon la rareté, 24 h, effet −1 % à +4 % sur ATQ/DEF).
-- Toutes les règles et tous les chiffres sont dans `src/lib/config.ts` ; la logique est pure et testée (`npm test`).
-- Atelier de Basile : image fixe au repos, puis deux courtes vidéos (signe, expertise) tirées d'une vidéo faite par IA (`assets-src/video-ia`, mise en forme par `tools/basile_ai.py`, non livrés dans les zips). Notes affichées avec 5 médailles (`public/assets/medals`).
-- Ouverture : la carte la plus rare du booster est toujours révélée en dernier (affichage seulement, probabilités inchangées).
+- **Boosters** : 5 cartes, taux affichés, garanties (au moins une R, UR au 12e booster, LR au 150e), booster de séance un peu meilleur, booster de série tous les 7 jours.
+- **Collection** : 32 exercices × 6 raretés (C, R, SR, SSR, UR, LR), extensions par groupe musculaire, doublons recyclés en GC et en éclats pour la **Forge** (fabriquer la carte de son choix).
+- **Effets de rareté** : aucun effet de C à SR, puis lumière en crescendo de SSR à LR (cadre, halo, éclats), sans jamais colorer l'illustration.
+- **Deck** de 5 cartes, une par exercice, passifs UR / LR appliqués à tout le deck.
+- **Combats** : 5 manches (une carte + une posture Force / Technique / Garde), capacités par groupe, 5 duels par jour + 2 avec la séance, défense automatique, duels amicaux, classement mensuel.
+- **Progression** : missions du jour et de la semaine, séries, succès, calendrier, rappels, passe de saison mensuel (30 paliers), défi communautaire.
+- **Marché** aux enchères, amis, vitrine, échanges, images de partage (tirage, victoire, série).
+- **Atelier de Basile** : expertise des cartes (note de 1 à 10, 24 h), réexamen pour tenter +1 point.
+- **Comptes en ligne** (Supabase) avec sauvegarde sur plusieurs appareils, booster gratuit sans compte, **mode démo** sur `/demo` (partie avancée, rien n'est envoyé en ligne).
+- Les joueurs du Marché, les amis et les adversaires sont encore simulés.
 
-## Lancer en local
+## Où se trouve quoi
+- `src/lib/config.ts` : toutes les règles et tous les chiffres (taux, prix, récompenses). Un seul endroit à modifier pour équilibrer.
+- `src/lib/` : la logique du jeu, sans affichage, entièrement testée (`tests/`).
+- `src/screens/` : les écrans ; `src/components/` : les éléments réutilisés (carte, fenêtres, combat…).
+- `src/app/globals.css` et `src/app/card-fx.css` : l'apparence ; les effets des cartes sont dans `card-fx.css`.
+- `public/assets/` : les visuels (cadres, illustrations, Basile, médailles…).
+- `supabase/` : la base de données et l'envoi des notifications (voir `LISEZ-MOI-SUPABASE.md` et `LISEZ-MOI-NOTIFICATIONS.md`).
+
+## Commandes
 ```
 npm install
-npm run dev      # http://localhost:3000
+npm run dev         # le site en local : http://localhost:3000
+npm test            # les 127 tests des règles du jeu
+npm run typecheck   # vérifie le code (types et code inutilisé)
+npm run build       # construit le site comme sur Vercel
+npm run simulate    # simule des millions de tirages pour vérifier les taux
+npm run captures    # captures téléphone + ordinateur de l'accueil (dossier captures/)
+npm run contraste   # vérifie la lisibilité des textes (contraste AA)
 ```
+Pages utiles en local : `/demo` (partie avancée), `/test-cartes` (les 6 raretés et l'ouverture).
 
 ## Mise en ligne (Vercel)
-Importer le dépôt GitHub dans Vercel (dossier racine : `gymdeck-prototype/gymdeck`).
-Pour cacher le petit bouton fiole des outils de test : variable d'environnement `NEXT_PUBLIC_HIDE_TEST_TOOLS=1`.
+Le dépôt GitHub est relié à Vercel (dossier racine : `gymdeck-prototype/gymdeck`).
+Chaque branche envoyée sur GitHub a son aperçu ; `main` est le site en ligne.
+Variables d'environnement : `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` (clé publique uniquement),
+`NEXT_PUBLIC_VAPID_PUBLIC_KEY` (notifications), `NEXT_PUBLIC_HIDE_TEST_TOOLS=1` (cache la fiole des outils de test),
+`NEXT_PUBLIC_TEST_TOOLS_USERS` (comptes qui gardent la fiole).
 
-## Limite du prototype
-Les tirages, notes et duels sont calculés dans le navigateur et la sauvegarde est locale à l'appareil (localStorage).
-Pour la vraie version (comptes, GC, tirages inviolables), les mêmes règles passeront côté serveur (Supabase).
+## Limite actuelle
+Les tirages, notes et duels sont calculés dans le navigateur. Pour empêcher toute triche, les mêmes règles passeront plus tard côté serveur (Supabase).
