@@ -1300,8 +1300,8 @@ h2.section { text-shadow: 0 2px 0 rgba(0,0,0,.35); }
 .gi-eff.up b { color: var(--lime); }
 .gi-eff.down b { color: #ff8a8a; }
 .viewhint { margin: -4px 0 10px; font-size: 13px; color: var(--muted); }
-.selrow { display: grid; grid-template-columns: 1.4fr 1fr; gap: 8px; margin-bottom: 12px; }
-.selrow label { display: flex; align-items: center; gap: 8px; padding: 0 10px; height: 42px; border-radius: 12px; border: 1px solid var(--line); background: rgba(10,14,26,.85); }
+.selrow { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 8px; margin-bottom: 12px; }
+.selrow label { min-width: 0; display: flex; align-items: center; gap: 8px; padding: 0 10px; height: 42px; border-radius: 12px; border: 1px solid var(--line); background: rgba(10,14,26,.85); }
 .selrow span { font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
 .selrow select { flex: 1; min-width: 0; height: 100%; background: transparent; border: 0; color: var(--text); font: inherit; font-size: 15px; font-weight: 600; appearance: none; -webkit-appearance: none;
   background-image: linear-gradient(45deg, transparent 50%, var(--lime) 50%), linear-gradient(135deg, var(--lime) 50%, transparent 50%); background-position: right 4px center, right -1px center; background-size: 5px 5px; background-repeat: no-repeat; padding-right: 16px; }
