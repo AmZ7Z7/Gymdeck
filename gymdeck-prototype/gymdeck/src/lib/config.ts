@@ -21,33 +21,34 @@ export const STAT_RANGE: Record<Rarity, { min: number; max: number }> = {
 };
 
 /** Poids sur 10 000. Chaque table doit sommer à 10 000. */
+/** Taux relevés le 9 déc. 2026 (option B validée par Adrien). */
 export const NORMAL_WEIGHTS: Record<Rarity, number> = {
-  C: 6200, // 62 %
+  C: 5750, // 57,5 %
   R: 2400, // 24 %
-  SR: 870, // 8,7 %
-  SSR: 400, // 4 %
-  UR: 100, // 1 %
-  LR: 30, // 0,3 %
+  SR: 1000, // 10 %
+  SSR: 600, // 6 %
+  UR: 200, // 2 %
+  LR: 50, // 0,5 %
 };
 
-/** Deuxième booster de bienvenue. */
+/** Deuxième booster de bienvenue (et booster de série) : toujours un peu meilleur que le booster normal. */
 export const WELCOME2_WEIGHTS: Record<Rarity, number> = {
-  C: 4500, // 45 %
+  C: 4090, // 40,9 %
   R: 3300, // 33 %
-  SR: 1450, // 14,5 %
-  SSR: 595, // 5,95 %
-  UR: 125, // 1,25 %
-  LR: 30, // 0,3 %
+  SR: 1500, // 15 %
+  SSR: 800, // 8 %
+  UR: 250, // 2,5 %
+  LR: 60, // 0,6 %
 };
 
-/** Booster de séance : un peu meilleur que les autres pour récompenser le vrai entraînement (SR et SSR en hausse, UR / LR inchangées). */
+/** Booster de séance : un peu meilleur que les autres pour récompenser le vrai entraînement (SR et SSR en hausse, UR / LR identiques). */
 export const SESSION_WEIGHTS: Record<Rarity, number> = {
-  C: 5870, // 58,7 %
+  C: 5450, // 54,5 %
   R: 2400, // 24 %
-  SR: 1100, // 11 %
-  SSR: 500, // 5 %
-  UR: 100, // 1 %
-  LR: 30, // 0,3 %
+  SR: 1200, // 12 %
+  SSR: 700, // 7 %
+  UR: 200, // 2 %
+  LR: 50, // 0,5 %
 };
 
 export const DISCARD_GC: Record<Rarity, number> = { C: 1, R: 2, SR: 4, SSR: 6, UR: 12, LR: 25 };
