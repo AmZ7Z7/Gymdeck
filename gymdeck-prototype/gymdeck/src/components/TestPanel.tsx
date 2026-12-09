@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useGame } from "./GameProvider";
 import { Sheet } from "./Sheet";
 import { IconFlask } from "./Icons";
+import { setDevMode, useDevMode } from "@/lib/devmode";
 
 /**
  * Comptes qui gardent la fiole même quand elle est masquée pour tout le monde : identifiants Supabase (UID)
@@ -16,8 +17,9 @@ export function TestPanel() {
   const g = useGame();
   const [open, setOpen] = useState(false);
   const [resetAsk, setResetAsk] = useState(false);
+  const dev = useDevMode();
   const tester = !!g.account?.userId && TESTERS.includes(g.account.userId);
-  if (process.env.NEXT_PUBLIC_HIDE_TEST_TOOLS === "1" && !tester) return null;
+  if (process.env.NEXT_PUBLIC_HIDE_TEST_TOOLS === "1" && !tester && !dev) return null;
   const run = (fn: () => void, msg?: string) => { fn(); setOpen(false); if (msg) g.say(msg); };
   const t = g.tools;
   return (
@@ -46,6 +48,7 @@ export function TestPanel() {
             <button className="btn ghost small" onClick={() => run(() => t.addPassXp(130), "+1 palier de passe")}>Passe +1 palier</button>
           </div>
           <button className="btn ghost small" onClick={() => { setOpen(false); setResetAsk(true); }}>Tout réinitialiser…</button>
+          {dev && <button className="btn ghost small" onClick={() => { setOpen(false); setDevMode(false); g.say("Mode développeur désactivé"); }}>Quitter le mode développeur</button>}
           <button className="btn ghost small" onClick={() => setOpen(false)}>Fermer</button>
         </Sheet>
       )}

@@ -20,12 +20,14 @@ import { DEFAULT_PREFS, disablePush, enablePush, loadPrefs, pushConfigured, push
 import type { PushPrefs } from "@/lib/cloud";
 import { NewsSheet } from "@/components/NewsSheet";
 import { APP_VERSION, reportMailto } from "@/lib/report";
+import { makeTapCounter } from "@/lib/devmode";
 
 export function Profile({ openPage }: { openPage: OpenPage }) {
   const g = useGame();
   const p = g.player;
   const comp = completion(p);
   const [edit, setEdit] = useState(false);
+  const [devTap] = useState(() => makeTapCounter());
   const [name, setName] = useState(p.name ?? "");
   const [err, setErr] = useState<string | null>(null);
   const [odds, setOdds] = useState(false);
@@ -135,7 +137,7 @@ export function Profile({ openPage }: { openPage: OpenPage }) {
       </div>
       )}
       <p className="warn">GymDeck est gratuit. Les cartes et les GymCoins n’ont aucune valeur en argent et ne peuvent pas être convertis. {g.demo ? "En démo, rien n’est envoyé en ligne : la partie reste sur cet appareil." : g.account?.cloud ? "Tes progrès sont sauvegardés en ligne." : "Les progrès sont enregistrés sur cet appareil pendant le prototype."}</p>
-      <p className="fine" style={{ textAlign: "center", marginTop: 6 }}>Version {APP_VERSION}</p>
+      <p className="fine" style={{ textAlign: "center", marginTop: 6, userSelect: "none" }} onClick={() => { const on = devTap(); if (on !== null) g.say(on ? "Mode développeur activé : touche la fiole en bas à droite" : "Mode développeur désactivé"); }}>Version {APP_VERSION}</p>
 
 
       {edit && (
