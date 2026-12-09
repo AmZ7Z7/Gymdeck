@@ -22,7 +22,7 @@ import { Profile } from "@/screens/Others";
 import { Shop } from "@/screens/Shop";
 import { Season } from "@/screens/Season";
 import { applyTheme } from "@/lib/theme";
-import { unlockAudio } from "@/lib/sound";
+import { sfx, unlockAudio } from "@/lib/sound";
 import { TestPanel } from "@/components/TestPanel";
 import { InstallTip } from "@/components/InstallTip";
 import { Card } from "@/components/Card";
@@ -67,6 +67,12 @@ function Shell() {
   pageRef.current = page;
   const online = useOnline();
   const wasOffline = useRef(false);
+  // petit « tap » de carte au toucher d'un bouton ou d'un onglet (pas sur les cartes ni pendant une ouverture : elles ont leurs propres sons)
+  const tapSound = useCallback((e: React.MouseEvent) => {
+    const t = (e.target as Element | null)?.closest?.("button, [role=button], a, .tab");
+    if (!t || (t as HTMLButtonElement).disabled || t.closest(".card, .stage, .nosfx")) return;
+    sfx.tap();
+  }, []);
   useEffect(() => { applyTheme(); }, []);
   // appui long sur une carte ou une image : pas de menu du téléphone (aperçu de l'image, image détourée, « enregistrer »)
   useEffect(() => {
@@ -143,7 +149,7 @@ function Shell() {
   );
 
   return (
-    <div className={`app ${g.demo ? "demo" : ""}`} id="app-root" onPointerDownCapture={unlockAudio}>
+    <div className={`app ${g.demo ? "demo" : ""}`} id="app-root" onPointerDownCapture={unlockAudio} onClickCapture={tapSound}>
       {g.demo && (
         <div className="demobar" role="status">
           <b>Mode démo</b><span>partie fictive</span>

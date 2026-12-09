@@ -1,9 +1,9 @@
 /**
  * Sons du jeu.
- * - Bruitages enregistrés (cartes, papier, pièces, chocs, verre) : packs Kenney « Casino Audio », « Impact Sounds »
- *   et « Interface Sounds », licence CC0 (libres de droits), allégés dans public/assets/sons. Chargés au premier toucher.
+ * - Bruitages : créés avec ElevenLabs (déc. 2026) dans public/assets/sons/v2, ambiance vraie table de jeu (cartes, aluminium,
+ *   pièces) et grondement épique pour UR / LR. Quelques anciens sons Kenney (CC0) restent pour les combats et le tampon.
  * - Quelques nappes et montées fabriquées en direct (Web Audio API) pour le suspense UR / LR.
- * Aucun son au simple toucher d'un bouton. Le volume se règle dans Profil et reste gardé sur l'appareil.
+ * Un petit « tap » de carte au toucher des boutons. Le volume se règle dans Profil et reste gardé sur l'appareil.
  */
 import type { Rarity } from "./config";
 
@@ -71,41 +71,74 @@ function ensure(): AudioContext | null {
 
 /* ───────── Bruitages enregistrés ───────── */
 
-/** Nombre de variantes de chaque bruitage (fichiers public/assets/sons/<nom>-<n>.wav) : on en tire une au hasard. */
+/** Anciens bruitages Kenney encore utilisés (combats, tampon de l'expert) : fichiers public/assets/sons/<nom>-<n>.wav. */
 const SAMPLES = {
-  flip: 3, slide: 3, place: 4, pack: 2, takeout: 2, coin: 3, coins: 2, confirm: 2, error: 2, glass: 3,
-  scratch: 2, punch: 3, punchheavy: 2, bell: 2, metal: 2, thump: 2, wood: 2,
+  slide: 3, confirm: 2, glass: 3, punch: 3, punchheavy: 2, bell: 2, metal: 2, thump: 2, wood: 2,
 } as const;
-type Sample = keyof typeof SAMPLES;
-const buffers = new Map<Sample, AudioBuffer[]>();
+/**
+ * Nouveaux bruitages (ElevenLabs, déc. 2026), fichiers public/assets/sons/v2/<fichier>.mp3.
+ * Pour chaque variante : [fichier, début utile (s), durée gardée (s), crête mesurée (dB)].
+ * Les sons ont été mesurés un par un (forme, puissance, démarrage) : on coupe le silence du début
+ * (aucun retard au toucher) et on remet tout au même niveau (crête ramenée à −3 dB).
+ */
+const V2 = {
+  crinkle: [["crinkle-5", 0, 1, -17.6]],
+  tear: [["tear-3", 1.36, 0.6, -3.4], ["tear-2", 1.52, 0.45, -8.1]],
+  cardsout: [["cardsout-2", 0.25, 1.45, -10.8]],
+  flip: [["flip-1", 0.28, 0.42, -3.2], ["flip-2", 0, 0.4, -10.9]],
+  place: [["place-1", 0.06, 0.32, -10.2], ["place-3", 0.07, 0.32, -15.1]],
+  tap: [["tap-1", 0, 0.25, -7.9]],
+  knock: [["knock-3", 0.3, 0.4, -16.9]],
+  coin: [["coin-1", 0.22, 1.05, -5.4], ["coin-2", 0.45, 1.15, -6.6]],
+  rumble: [["rumble-3", 0, 2, -5.3]],
+  impact: [["impact-2", 0, 4.5, -0.9]],
+  shimmer: [["shimmer-3", 0.08, 1.2, -14.5]],
+  choir: [["choir-1", 0, 3.6, -4.3]],
+} as const satisfies Record<string, readonly (readonly [string, number, number, number])[]>;
+type Sample = keyof typeof SAMPLES | keyof typeof V2;
+interface Variant { buf: AudioBuffer; off: number; dur: number; norm: number }
+const buffers = new Map<Sample, Variant[]>();
 let samplesRequested = false;
 
 function loadSamples(c: AudioContext) {
   if (samplesRequested) return;
   samplesRequested = true;
-  for (const [name, n] of Object.entries(SAMPLES) as [Sample, number][]) {
-    for (let k = 1; k <= n; k++) {
-      void fetch(`/assets/sons/${name}-${k}.wav`)
-        .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error("son introuvable"))))
-        .then((b) => c.decodeAudioData(b))
-        .then((buf) => buffers.set(name, [...(buffers.get(name) ?? []), buf]))
-        .catch(() => undefined); // un son manquant ne bloque jamais le jeu
-    }
-  }
+  const add = (name: Sample, url: string, off: number, dur: number, norm: number) =>
+    void fetch(url)
+      .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error("son introuvable"))))
+      .then((b) => c.decodeAudioData(b))
+      .then((buf) => buffers.set(name, [...(buffers.get(name) ?? []), { buf, off, dur: Math.min(dur, buf.duration - off), norm }]))
+      .catch(() => undefined); // un son manquant ne bloque jamais le jeu
+  for (const [name, n] of Object.entries(SAMPLES) as [Sample, number][])
+    for (let k = 1; k <= n; k++) add(name, `/assets/sons/${name}-${k}.wav`, 0, 99, 1);
+  for (const [name, list] of Object.entries(V2) as [Sample, readonly (readonly [string, number, number, number])[]][])
+    for (const [file, off, dur, peak] of list) add(name, `/assets/sons/v2/${file}.mp3`, off, dur, Math.pow(10, (-3 - peak) / 20));
 }
 
-interface PlayOpts { gain?: number; rate?: number; at?: number; /** variation de hauteur au hasard (0,06 = ±3 %) */ vary?: number }
+interface PlayOpts { gain?: number; rate?: number; at?: number; /** variation de hauteur au hasard (0,06 = ±3 %) */ vary?: number; /** durée max jouée (s), avec fondu de sortie */ len?: number; /** fondu d'entrée (s) */ fadeIn?: number; /** sauter le début du son (s) */ skip?: number }
 /** Joue un bruitage (une variante au hasard, hauteur légèrement différente à chaque fois, comme dans les vrais jeux). */
 function play(name: Sample, o: PlayOpts = {}): boolean {
   const c = ensure();
   const list = buffers.get(name);
   if (!c || !dry || !list?.length) return false;
+  const v = list[Math.floor(Math.random() * list.length)]!;
   const src = c.createBufferSource();
-  src.buffer = list[Math.floor(Math.random() * list.length)]!;
-  src.playbackRate.value = (o.rate ?? 1) * (1 + (Math.random() - 0.5) * (o.vary ?? 0.06));
-  const g = c.createGain(); g.gain.value = o.gain ?? 0.6;
+  src.buffer = v.buf;
+  const rate = (o.rate ?? 1) * (1 + (Math.random() - 0.5) * (o.vary ?? 0.06));
+  src.playbackRate.value = rate;
+  const t = c.currentTime + (o.at ?? 0);
+  const skip = Math.min(o.skip ?? 0, v.dur * 0.9);
+  const real = Math.min(v.dur - skip, (o.len ?? 99) * rate) / rate; // durée réelle à l'écoute
+  const level = (o.gain ?? 0.6) * v.norm;
+  const g = c.createGain();
+  const fi = o.fadeIn ?? 0.004;
+  g.gain.setValueAtTime(0, t);
+  g.gain.linearRampToValueAtTime(level, t + fi);
+  const fo = Math.min(0.25, real * 0.3); // fondu de sortie : jamais de coupure sèche
+  g.gain.setValueAtTime(level, Math.max(t + fi, t + real - fo));
+  g.gain.linearRampToValueAtTime(0, t + real);
   src.connect(g).connect(dry);
-  src.start(c.currentTime + (o.at ?? 0));
+  src.start(t, v.off + skip, real * rate + 0.01);
   return true;
 }
 
@@ -187,101 +220,78 @@ function boom(gain: number, at = 0, dur = 0.9) {
 }
 
 export const sfx = {
-  /** Carte qui se retourne : vraie carte qui frotte. */
-  flip() { play("flip", { gain: 0.45, rate: 1.25 }); },
-  /** Passer à la carte suivante : carte qui glisse sur la table. */
-  slide() { play("slide", { gain: 0.35 }); },
-  /** Le paquet se charge : il tremble dans la main (froissements de plus en plus rapprochés) et ça gronde doucement. */
-  charge(dur = 1.1) {
-    const hits = Math.round(4 + dur * 4);
-    for (let i = 0; i < hits; i++) play("scratch", { gain: 0.12 + (i / hits) * 0.2, rate: 1.1 + i * 0.04, at: dur * Math.pow(i / hits, 0.7) });
-    noise({ type: "lowpass", f0: 120, f1: 900, q: 0.4, dur, gain: 0.05, attack: dur * 0.85 });
-  },
-  /** Déchirure de l'emballage : vrai paquet de cartes qu'on ouvre. */
-  tear() { if (!play("pack", { gain: 0.8, vary: 0.04 })) noise({ f0: 1700, f1: 3000, q: 0.9, dur: 0.3, gain: 0.1, attack: 0.03 }); },
-  /** Petit crissement de papier pendant que le doigt déchire le paquet. */
-  rip() { play("scratch", { gain: 0.22, rate: 1.3, vary: 0.2 }); },
-  /** Le paquet s'ouvre : « poum » sourd et éclat de lumière (verre). */
-  burst() {
-    play("thump", { gain: 0.7, rate: 0.85 });
-    play("glass", { gain: 0.3, rate: 1.5, at: 0.05 });
-    play("takeout", { gain: 0.45, at: 0.12 });
-  },
+  /** Toucher un bouton ou un menu : petit « tap » de doigt sur une carte. */
+  tap() { play("tap", { gain: 0.32, vary: 0.12 }); },
+  /** Carte qui se retourne : claquement sec de carte épaisse. */
+  flip() { play("flip", { gain: 0.55 }); },
+  /** Passer à la carte suivante : la carte glisse. */
+  slide() { play("cardsout", { gain: 0.28, rate: 1.25, len: 0.35 }); },
+  /** On tient le paquet : l'aluminium se froisse dans la main. */
+  charge(dur = 1.1) { play("crinkle", { gain: 0.5, len: Math.max(0.3, dur), fadeIn: 0.08, vary: 0.08 }); },
+  /** Déchirure de l'aluminium (le haut du paquet s'arrache). */
+  tear() { if (!play("tear", { gain: 0.85, vary: 0.05 })) noise({ f0: 1700, f1: 3000, q: 0.9, dur: 0.3, gain: 0.1, attack: 0.03 }); },
+  /** Pendant que le doigt tire sur le haut du paquet : petits froissements. */
+  rip() { play("crinkle", { gain: 0.22, len: 0.16, rate: 1.1, vary: 0.25, skip: Math.random() * 0.7 }); },
+  /** Le paquet est ouvert : la pile de cartes glisse hors de l'emballage. */
+  burst() { play("cardsout", { gain: 0.65 }); },
   /** Cartes posées sur la table, l'une après l'autre. */
-  deal(n = 5) { for (let i = 0; i < n; i++) play("place", { gain: 0.4, at: 0.12 + i * 0.1 }); },
-  /** Révélation : de plus en plus brillant selon la rareté. */
+  deal(n = 5) { for (let i = 0; i < n; i++) play("place", { gain: 0.45, at: 0.12 + i * 0.1 }); },
+  /** Révélation : de plus en plus brillant selon la rareté (or uniquement, rien de criard). */
   reveal(r: Rarity) {
     switch (r) {
       case "C": break; // le bruit de la carte suffit
-      case "R": play("glass", { gain: 0.18, rate: 1.4 }); break;
-      case "SR": play("glass", { gain: 0.25, rate: 1.6 }); play("glass", { gain: 0.15, rate: 2, at: 0.08 }); break;
-      case "SSR":
-        play("coins", { gain: 0.3, rate: 1.1 });
-        [1.5, 1.8, 2.2].forEach((rate, i) => play("glass", { gain: 0.22, rate, at: 0.06 + i * 0.07 }));
-        break;
+      case "R": play("shimmer", { gain: 0.18, rate: 1.25, len: 0.5 }); break;
+      case "SR": play("shimmer", { gain: 0.3, rate: 1.1, len: 0.7 }); break;
+      case "SSR": play("shimmer", { gain: 0.45, len: 1 }); play("place", { gain: 0.35, rate: 0.8 }); break;
       case "UR":
-        boom(0.18);
-        play("bell", { gain: 0.45, rate: 1.25 });
-        [1.6, 2, 2.4, 2.9].forEach((rate, i) => play("glass", { gain: 0.25, rate, at: 0.12 + i * 0.07 }));
+        play("impact", { gain: 0.75, len: 2.2 });
+        play("shimmer", { gain: 0.55, at: 0.15 });
         break;
       case "LR": sfx.legendary(); break;
     }
   },
-  /** Suspense avant une UR : battements de cœur (vrais coups sourds, « boum-boum ») qui s'accélèrent. */
-  heartbeat() {
-    [0, 0.36, 0.66, 0.9].forEach((t, i) => {
-      play("thump", { gain: 0.5 + i * 0.08, rate: 0.7, at: t });
-      play("thump", { gain: 0.3 + i * 0.05, rate: 0.75, at: t + 0.13 });
-    });
-  },
-  /** Suspense avant une LÉGENDAIRE (~1,9 s) : le cœur s'emballe, le verre se fissure, un souffle monte. */
+  /** Suspense avant une UR (~1 s) : la fin du grondement, qui monte jusqu'à la révélation. */
+  heartbeat() { play("rumble", { gain: 0.9, skip: 0.95, len: 1.05, fadeIn: 0.2, vary: 0 }); },
+  /** Suspense avant une LÉGENDAIRE (~1,9 s) : grondement grave complet, de plus en plus fort. */
   legendCharge() {
-    [0, 0.42, 0.78, 1.06, 1.3, 1.5, 1.66, 1.8].forEach((t, i) => {
-      play("thump", { gain: 0.45 + i * 0.05, rate: 0.68 + i * 0.02, at: t });
-      play("thump", { gain: 0.25 + i * 0.03, rate: 0.72 + i * 0.02, at: t + 0.12 });
-    });
-    [0.25, 0.6, 0.9, 1.15, 1.35, 1.55, 1.7].forEach((t, i) => play("glass", { gain: 0.1 + i * 0.03, rate: 0.6 + i * 0.12, at: t }));
-    noise({ type: "lowpass", f0: 150, f1: 3200, q: 0.6, dur: 1.9, gain: 0.06, attack: 1.75 });
-    tone({ f0: 48, f1: 80, dur: 1.9, gain: 0.1, attack: 1.6 });
+    play("rumble", { gain: 1, len: 1.95, fadeIn: 0.3, vary: 0 });
+    tone({ f0: 42, f1: 70, dur: 1.9, gain: 0.08, attack: 1.6 });
   },
-  /** Explosion légendaire : grondement, cloche lourde, gerbe de verre et de pièces. */
+  /** Révélation légendaire : explosion grave, chœur divin, reflet doré. */
   legendary() {
-    boom(0.32, 0, 1.4);
-    play("punchheavy", { gain: 0.6, rate: 0.6 });
-    play("bell", { gain: 0.55, rate: 0.95 });
-    play("bell", { gain: 0.35, rate: 1.42, at: 0.18 });
-    [1.2, 1.5, 1.8, 2.2, 2.6, 3].forEach((rate, i) => play("glass", { gain: 0.22, rate, at: 0.1 + i * 0.06 }));
-    [0, 1, 2, 3].forEach((i) => play("coins", { gain: 0.2, rate: 1 + i * 0.1, at: 0.5 + i * 0.09 }));
+    play("impact", { gain: 0.95, len: 4.2, vary: 0 });
+    play("choir", { gain: 0.6, at: 0.12, fadeIn: 0.35, vary: 0 });
+    play("shimmer", { gain: 0.5, at: 0.4, vary: 0 });
   },
-  /** Basile pose sa loupe : petit cliquetis de verre, très discret. */
-  loupe() { play("glass", { gain: 0.12, rate: 1.8 }); },
+  /** Basile pose sa loupe : petit reflet très discret. */
+  loupe() { play("shimmer", { gain: 0.14, rate: 1.4, len: 0.4 }); },
   /** Coup de tampon : « poum » de bois, puis un éclat selon la qualité. */
   stamp(grade: number) {
     play("wood", { gain: 0.8, rate: 0.85 });
-    if (grade >= 10) { play("bell", { gain: 0.45, rate: 1.3, at: 0.12 }); [1.6, 2, 2.5].forEach((rate, i) => play("glass", { gain: 0.25, rate, at: 0.2 + i * 0.07 })); }
-    else if (grade >= 8) [1.5, 1.9].forEach((rate, i) => play("glass", { gain: 0.22, rate, at: 0.12 + i * 0.08 }));
-    else if (grade >= 5) play("confirm", { gain: 0.3, at: 0.12 });
-    else play("thump", { gain: 0.3, rate: 0.8, at: 0.14 });
+    if (grade >= 10) { play("impact", { gain: 0.4, len: 1.2, at: 0.1 }); play("shimmer", { gain: 0.5, at: 0.15 }); }
+    else if (grade >= 8) play("shimmer", { gain: 0.35, len: 0.8, at: 0.12 });
+    else if (grade >= 5) play("place", { gain: 0.35, at: 0.12 });
+    else play("knock", { gain: 0.5, at: 0.14 });
   },
   /** Une carte se pose (deck, ordre de combat). */
-  place() { play("place", { gain: 0.4 }); },
+  place() { play("place", { gain: 0.45 }); },
   /** Duel : l'adversaire apparaît. */
   versus() { boom(0.14, 0, 0.6); play("metal", { gain: 0.45, rate: 0.75, at: 0.05 }); },
   /** Duel : deux cartes s'entrechoquent. */
   hit(strong = false) { play(strong ? "punchheavy" : "punch", { gain: strong ? 0.75 : 0.6 }); },
   /** Manche gagnée / perdue. */
-  roundWin() { play("glass", { gain: 0.2, rate: 1.6 }); },
-  roundLose() { play("thump", { gain: 0.3, rate: 0.9 }); },
+  roundWin() { play("shimmer", { gain: 0.22, rate: 1.2, len: 0.5 }); },
+  roundLose() { play("knock", { gain: 0.45 }); },
   /** Fin de duel. */
   victory() {
-    boom(0.14, 0, 0.6);
-    play("confirm", { gain: 0.45 });
-    [0, 1, 2].forEach((i) => play("coins", { gain: 0.3, rate: 1 + i * 0.08, at: 0.25 + i * 0.1 }));
+    play("impact", { gain: 0.4, len: 1.4 });
+    play("coin", { gain: 0.5, at: 0.25 });
   },
-  defeat() { play("thump", { gain: 0.4, rate: 0.75 }); play("error", { gain: 0.2, rate: 0.75, at: 0.15 }); },
-  /** Pièces (GC gagnés, enchère posée) : vrais jetons qui tintent. */
-  coin() { play("coin", { gain: 0.5 }); play("coins", { gain: 0.35, at: 0.07 }); },
-  good() { play("confirm", { gain: 0.4 }); },
-  /** Refus : petit bruit d'erreur, discret. */
-  error() { play("error", { gain: 0.35 }); },
+  defeat() { play("knock", { gain: 0.55, rate: 0.8 }); },
+  /** Pièces (GC gagnés, enchère posée) : vraies pièces qui tintent dans la main. */
+  coin() { play("coin", { gain: 0.5 }); },
+  /** Action réussie : carte posée nette + petit reflet. */
+  good() { play("place", { gain: 0.4 }); play("shimmer", { gain: 0.16, rate: 1.3, len: 0.4, at: 0.03 }); },
+  /** Refus : petit coup sourd sur la table, discret. */
+  error() { play("knock", { gain: 0.55 }); },
 };
