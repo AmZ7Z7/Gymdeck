@@ -18,6 +18,8 @@ import { LegalLinks } from "@/components/LegalPage";
 import { InstallTip } from "@/components/InstallTip";
 import { DEFAULT_PREFS, disablePush, enablePush, loadPrefs, pushConfigured, pushSupport, savePrefs } from "@/lib/push";
 import type { PushPrefs } from "@/lib/cloud";
+import { NewsSheet } from "@/components/NewsSheet";
+import { APP_VERSION, reportMailto } from "@/lib/report";
 
 export function Profile({ openPage }: { openPage: OpenPage }) {
   const g = useGame();
@@ -30,6 +32,7 @@ export function Profile({ openPage }: { openPage: OpenPage }) {
   const [picker, setPicker] = useState(false);
   const [rem, setRem] = useState(false);
   const [tuto, setTuto] = useState(false);
+  const [news, setNews] = useState(false);
   const [out, setOut] = useState(false);
   const [notif, setNotif] = useState(false);
   const [install, setInstall] = useState(false);
@@ -96,6 +99,8 @@ export function Profile({ openPage }: { openPage: OpenPage }) {
         <button className="linkrow" onClick={() => setTuto(true)}><span>Revoir le tutoriel</span><span>›</span></button>
         <button className="linkrow" onClick={() => { g.resetCombatTuto(); g.say("Le guide reviendra à ton prochain combat"); }}><span>Revoir le guide des combats</span><span>›</span></button>
         <button className="linkrow" onClick={() => setOdds(true)}><span>Taux de drop et garanties</span><span>›</span></button>
+        <button className="linkrow" onClick={() => setNews(true)}><span>Nouveautés</span><span>›</span></button>
+        <a className="linkrow" href={reportMailto("Profil")}><span>Signaler un problème</span><span>›</span></a>
       </div>
       <h2 className="section" style={{ fontSize: 24, margin: "16px 0 8px" }}>Réglages</h2>
       <div className="panel settings">
@@ -130,6 +135,7 @@ export function Profile({ openPage }: { openPage: OpenPage }) {
       </div>
       )}
       <p className="warn">GymDeck est gratuit. Les cartes et les GymCoins n’ont aucune valeur en argent et ne peuvent pas être convertis. {g.demo ? "En démo, rien n’est envoyé en ligne : la partie reste sur cet appareil." : g.account?.cloud ? "Tes progrès sont sauvegardés en ligne." : "Les progrès sont enregistrés sur cet appareil pendant le prototype."}</p>
+      <p className="fine" style={{ textAlign: "center", marginTop: 6 }}>Version {APP_VERSION}</p>
 
 
       {edit && (
@@ -145,6 +151,7 @@ export function Profile({ openPage }: { openPage: OpenPage }) {
       )}
       {odds && <OddsSheet onClose={() => setOdds(false)} />}
       {tuto && <Tutorial onClose={() => setTuto(false)} />}
+      {news && <NewsSheet all onClose={() => setNews(false)} />}
       {picker && (
         <Sheet onClose={() => setPicker(false)} variant="full" label="Ma vitrine">
           <div className="fsheet">

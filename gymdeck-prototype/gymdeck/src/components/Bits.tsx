@@ -69,6 +69,15 @@ export function useMedia(query: string): boolean {
   );
 }
 
+/** Vrai tant que le téléphone a du réseau (vrai au premier rendu côté serveur). */
+export function useOnline(): boolean {
+  return useSyncExternalStore(
+    (notify) => { window.addEventListener("online", notify); window.addEventListener("offline", notify); return () => { window.removeEventListener("online", notify); window.removeEventListener("offline", notify); }; },
+    () => navigator.onLine,
+    () => true,
+  );
+}
+
 export function formatDuration(msLeft: number): string {
   const totalMin = Math.max(1, Math.ceil(msLeft / 60000));
   const h = Math.floor(totalMin / 60);

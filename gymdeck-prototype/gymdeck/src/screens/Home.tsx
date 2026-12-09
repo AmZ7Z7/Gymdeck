@@ -20,6 +20,8 @@ import { seasonNumber } from "./Season";
 import { reminderDue } from "@/lib/reminder";
 import { LegalLinks } from "@/components/LegalPage";
 import { honorLine } from "@/lib/honor";
+import { markNewsSeen, unseenNews } from "@/lib/news";
+import { NewsSheet } from "@/components/NewsSheet";
 
 export function Home({ go, openPage }: { go: (t: Tab) => void; openPage: OpenPage }) {
   const g = useGame();
@@ -27,8 +29,11 @@ export function Home({ go, openPage }: { go: (t: Tab) => void; openPage: OpenPag
   const now = useNow();
   const [confirm, setConfirm] = useState(false);
   const [tuto, setTuto] = useState(false);
+  const [news, setNews] = useState(false);
   const e = g.extra;
   useEffect(() => { if (g.ready && e.tutorialDone === false && !g.opening) setTuto(true); }, [g.ready, e.tutorialDone, g.opening]);
+  // après une mise à jour : les nouveautés, une seule fois (pas en démo, pas pendant le tutoriel)
+  useEffect(() => { if (g.ready && e.tutorialDone && !g.demo && !g.opening && unseenNews()) setNews(true); }, [g.ready, e.tutorialDone, g.demo, g.opening]);
   const missions = dailyMissions(g.day);
   const mDone = missions.filter((m) => missionProgress(e, "daily", m).done).length;
   const ready = claimableCount(player, g.day, g.gameNow());
@@ -224,7 +229,8 @@ export function Home({ go, openPage }: { go: (t: Tab) => void; openPage: OpenPag
 
       <LegalLinks />
 
-      {tuto && <Tutorial onClose={() => { setTuto(false); g.finishTutorial(); }} />}
+      {tuto && <Tutorial onClose={() => { setTuto(false); g.finishTutorial(); markNewsSeen(); }} />}
+      {news && <NewsSheet onClose={() => setNews(false)} />}
 
       {confirm && (
         <Sheet onClose={() => setConfirm(false)} label="Valider ma séance">

@@ -356,7 +356,15 @@ button.cell { display: block; text-align: left; }
 .namerow { display: flex; align-items: center; gap: 16px; margin-bottom: 16px; }
 .namerow .nm { flex: 1; min-width: 0; font-family: var(--display); font-style: italic; font-weight: 800; text-transform: uppercase; font-size: 40px; line-height: 1; overflow: hidden; text-overflow: ellipsis; }
 .iconbtn { width: 42px; height: 42px; border-radius: 12px; background: #11172a; box-shadow: inset 0 0 0 1px #3a4466; display: grid; place-items: center; font-size: 18px; }
-.linkrow { display: flex; justify-content: space-between; align-items: center; width: 100%; padding: 14px 0; border-bottom: 1px solid #1d2540; font-size: 16px; text-align: left; }
+.linkrow { display: flex; justify-content: space-between; align-items: center; width: 100%; padding: 14px 0; border-bottom: 1px solid #1d2540; font-size: 16px; text-align: left; color: inherit; text-decoration: none; }
+/* Nouveautés */
+.news { display: grid; gap: 8px; padding-bottom: 6px; }
+.news-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+.news-head b { font-family: var(--display); font-style: italic; font-weight: 800; text-transform: uppercase; font-size: 20px; color: var(--lime); line-height: 1.05; }
+.news-head small { flex: none; font-size: 12px; color: var(--muted); }
+/* Hors connexion : petite pastille en haut, sans décaler l'écran */
+.offline { position: absolute; top: calc(env(safe-area-inset-top) + 6px); left: 50%; translate: -50% 0; z-index: 46; max-width: 92%; padding: 6px 14px; border-radius: 99px; background: #2a3350; border: 1px solid #4a5470; color: #e4e9f8; font-size: 13px; font-weight: 600; text-align: center; box-shadow: 0 6px 18px rgba(0,0,0,.45); pointer-events: none; }
+.app.demo .offline { top: calc(var(--demo-h) + 6px); }
 .linkrow > span:last-child { color: var(--lime); }
 .linkrow .tabbadge { color: #0a0d14; }
 

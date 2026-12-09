@@ -26,7 +26,7 @@ import { unlockAudio } from "@/lib/sound";
 import { TestPanel } from "@/components/TestPanel";
 import { InstallTip } from "@/components/InstallTip";
 import { Card } from "@/components/Card";
-import { useMedia } from "@/components/Bits";
+import { useMedia, useOnline } from "@/components/Bits";
 import type { CardData } from "@/lib/engine";
 import { EXERCISES, RARITIES } from "@/lib/config";
 
@@ -65,7 +65,18 @@ function Shell() {
   const tabRef = useRef<Tab>("home");
   const pageRef = useRef<Page | null>(null);
   pageRef.current = page;
+  const online = useOnline();
+  const wasOffline = useRef(false);
   useEffect(() => { applyTheme(); }, []);
+  // script de fond : GymDeck s'ouvre aussi sans réseau (en ligne seulement, pas pendant le développement)
+  useEffect(() => {
+    if (process.env.NODE_ENV === "production" && "serviceWorker" in navigator) void navigator.serviceWorker.register("/sw.js").catch(() => undefined);
+  }, []);
+  // retour du réseau : on le dit (la sauvegarde en ligne repart toute seule)
+  useEffect(() => {
+    if (!online) { wasOffline.current = true; return; }
+    if (wasOffline.current) { wasOffline.current = false; g.say("De retour en ligne"); }
+  }, [online]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // L'onglet est gardé dans l'adresse (#collection…) : un rechargement ou le bouton retour ne renvoie plus à l'accueil.
   useEffect(() => {
@@ -178,6 +189,9 @@ function Shell() {
           {/* pas de conseil d'installation en démo : le visiteur vient juste essayer */}
           {g.extra.tutorialDone && !g.demo && <InstallTip />}
         </>
+      )}
+      {!online && (
+        <div className="offline" role="status">Hors connexion · {g.account?.cloud ? "ta partie sera envoyée au retour du réseau" : "ta partie reste sur ce téléphone"}</div>
       )}
       {g.toast && <div className="toast" role="status" key={g.toast}>{g.toast}</div>}
     </div>
