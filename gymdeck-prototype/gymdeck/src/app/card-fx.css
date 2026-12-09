@@ -21,6 +21,16 @@
 .artlight-UR { opacity: .75; }
 .artlight-LR { opacity: .95; }
 .artlight-LR::after { background: radial-gradient(closest-side, #fff, rgba(150,200,255,.55) 45%, transparent); }
+/* UR / LR : rayons de lumière derrière le personnage (fixes dans les grilles, tournent doucement sur une carte en grand) */
+.artrays { position: absolute; left: 7%; right: 7%; top: 8%; pointer-events: none; overflow: hidden; }
+.artrays::before { content: ""; position: absolute; left: 50%; top: 62%; width: 260%; aspect-ratio: 1; margin: -130% 0 0 -130%;
+  background: repeating-conic-gradient(from 0deg, var(--ray, rgba(255,214,110,.32)) 0 5deg, transparent 5deg 15deg);
+  -webkit-mask-image: radial-gradient(closest-side, #000 18%, transparent 70%); mask-image: radial-gradient(closest-side, #000 18%, transparent 70%); }
+.artrays-LR { --ray: rgba(190,225,255,.34); }
+.cfx-holo .artrays::before { animation: cfxOrbit 40s linear infinite; }
+@media (prefers-reduced-motion: reduce) { .cfx-holo .artrays::before { animation: none; } }
+/* personnage qui sort du cadre : petite ombre pour le détacher du bord */
+.card .art.pop { filter: drop-shadow(0 1.2cqw 1.4cqw rgba(0,0,0,.55)); }
 /* LR : calme les traînées multicolores du fond (le cadre et son image restent intacts), la couleur reste sur le bord */
 .artveil { position: absolute; inset: 0; pointer-events: none; background: rgba(9,8,28,.8);
   clip-path: polygon(6.9% 3.8%, 70% 3.8%, 66% 7.2%, 70.5% 11%, 92.9% 11%, 92.9% 60%, 81% 68%, 6.9% 68%); }
