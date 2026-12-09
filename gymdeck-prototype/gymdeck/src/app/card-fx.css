@@ -31,6 +31,43 @@
 @media (prefers-reduced-motion: reduce) { .cfx-holo .artrays::before { animation: none; } }
 /* personnage qui sort du cadre : petite ombre pour le détacher du bord */
 .card .art.pop { filter: drop-shadow(0 1.2cqw 1.4cqw rgba(0,0,0,.55)); }
+/* ═════════ Visuels v2 (déc. 2026), actifs sous la classe .fx2 ═════════
+   C / R / SR : fond coloré fixe · SSR : lettres métal violet · UR : lettres d'or, poussière dorée, contour doré ·
+   LR : aurore derrière le personnage, lettres chromées arc-en-ciel, contour arc-en-ciel. Animés seulement en grand (.cfx). */
+.artbg, .aurora, .dust { display: none; }
+.fx2 .artbg { display: block; position: absolute; left: 7%; right: 7%; top: 8%; pointer-events: none;
+  background: radial-gradient(72% 62% at 50% 60%, color-mix(in srgb, var(--rc) 48%, transparent), transparent 78%); }
+.fx2 .r-C .artbg { background: radial-gradient(72% 62% at 50% 60%, rgba(205,214,230,.26), transparent 78%); }
+/* texte métal / or / chrome : dégradé découpé dans les lettres */
+.fx2 .r-SSR .nameband, .fx2 .r-SSR .stats .val,
+.fx2 .r-UR .nameband, .fx2 .r-UR .stats .val,
+.fx2 .r-LR .nameband, .fx2 .r-LR .stats .val {
+  -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-fill-color: transparent; filter: drop-shadow(0 .3cqw .3cqw rgba(0,0,0,.6)); }
+.fx2 .r-SSR .nameband, .fx2 .r-SSR .stats .val { background-image: linear-gradient(180deg, #fff 0%, #f6d8ff 40%, #c15ee6 58%, #f3c8ff 100%); }
+.fx2 .r-UR .nameband, .fx2 .r-UR .stats .val { background-image: linear-gradient(180deg, #fffbe6 0%, #ffe07a 38%, #d99a1e 58%, #fff0b3 100%); }
+.fx2 .r-LR .nameband, .fx2 .r-LR .stats .val { background-image: linear-gradient(100deg, #ff9fd0, #ffe58a 25%, #9ff0ff 50%, #d3b2ff 75%, #ff9fd0); background-size: 200% 100%; }
+.fx2 .cfx-LR .r-LR .nameband, .fx2 .cfx-LR .r-LR .stats .val { animation: chrome 4s linear infinite; }
+@keyframes chrome { to { background-position: 200% 0; } }
+/* contour lumineux autour du personnage */
+.fx2 .r-UR .art.pop { filter: drop-shadow(0 0 .5cqw rgba(255,226,140,.95)) drop-shadow(0 0 1.6cqw rgba(255,176,32,.7)); }
+.fx2 .r-LR .art.pop { filter: drop-shadow(0 0 .5cqw rgba(255,255,255,.9)) drop-shadow(-.6cqw 0 1.4cqw rgba(255,79,163,.75)) drop-shadow(.6cqw 0 1.4cqw rgba(60,196,255,.75)); }
+/* UR : poussière dorée */
+.fx2 .dust { display: block; position: absolute; left: 7%; right: 7%; top: 8%; pointer-events: none; overflow: hidden; }
+.dust i { position: absolute; border-radius: 50%; background: #fff3c4; box-shadow: 0 0 1cqw 0.3cqw rgba(255,190,60,.85); opacity: .75; }
+.fx2 .cfx-UR .dust i { animation: dustFloat 6s ease-in-out infinite; }
+@keyframes dustFloat { 0%, 100% { transform: translate(0, 0); opacity: .25; } 50% { transform: translate(1.5cqw, -4cqw); opacity: .95; } }
+/* LR : aurore */
+.fx2 .aurora { display: block; position: absolute; left: 7%; right: 7%; top: 8%; pointer-events: none; overflow: hidden; mix-blend-mode: screen; opacity: .75; }
+.aurora i { position: absolute; width: 90%; height: 60%; border-radius: 50%; filter: blur(5cqw); }
+.aurora i:nth-child(1) { left: -20%; top: 5%; background: rgba(255,79,163,.6); }
+.aurora i:nth-child(2) { right: -25%; top: 25%; background: rgba(60,196,255,.6); }
+.aurora i:nth-child(3) { left: 10%; bottom: -10%; background: rgba(255,214,90,.45); }
+.fx2 .cfx-LR .aurora i:nth-child(1) { animation: aur1 9s ease-in-out infinite; }
+.fx2 .cfx-LR .aurora i:nth-child(2) { animation: aur2 11s ease-in-out infinite; }
+.fx2 .cfx-LR .aurora i:nth-child(3) { animation: aur1 13s ease-in-out infinite reverse; }
+@keyframes aur1 { 50% { transform: translate(25%, 15%) scale(1.15); } }
+@keyframes aur2 { 50% { transform: translate(-25%, -10%) scale(.9); } }
+@media (prefers-reduced-motion: reduce) { .fx2 .dust i, .fx2 .aurora i, .fx2 .r-LR .nameband, .fx2 .r-LR .stats .val { animation: none !important; } }
 /* LR : calme les traînées multicolores du fond (le cadre et son image restent intacts), la couleur reste sur le bord */
 .artveil { position: absolute; inset: 0; pointer-events: none; background: rgba(9,8,28,.8);
   clip-path: polygon(6.9% 3.8%, 70% 3.8%, 66% 7.2%, 70.5% 11%, 92.9% 11%, 92.9% 60%, 81% 68%, 6.9% 68%); }
@@ -137,3 +174,8 @@
 .fxgrid figure { margin: 0; }
 .fxgrid figcaption { margin-top: 12px; font-size: 14px; color: #cfd6e8; text-align: center; }
 .fxgrid figcaption b { font-family: var(--display); font-style: italic; font-size: 18px; margin-right: 4px; }
+.fxcompare { display: grid; gap: 34px; margin-bottom: 20px; }
+.fxpair { display: grid; grid-template-columns: repeat(2, minmax(0, 260px)); justify-content: center; gap: 22px; }
+.fxpair figure { margin: 0; }
+.fxpair figcaption { margin-top: 10px; font-size: 14px; color: #cfd6e8; text-align: center; }
+.fxpair figcaption b { font-family: var(--display); font-style: italic; font-size: 18px; margin-right: 4px; }
