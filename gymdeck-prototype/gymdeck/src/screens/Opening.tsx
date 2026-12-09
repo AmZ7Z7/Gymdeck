@@ -22,110 +22,103 @@ export function Opening({ go }: { go: (t: Tab) => void }) {
   const o = g.opening!;
   // Le tirage est déjà enregistré quand la phase passe à « cards » : l'animation du paquet ne sert qu'à l'habillage.
   const [packDone, setPackDone] = useState(o.phase !== "closed");
-  const [dealt] = useState(o.phase === "closed"); // true = on vient de déchirer le paquet → entrée animée des cartes
-  const [flash, setFlash] = useState<{ n: number; color: string }>({ n: 0, color: "#fff" });
+  const [dealt] = useState(o.phase === "closed"); // true = on vient d'ouvrir le paquet → la pile de cartes arrive
+  const done = useCallback(() => setPackDone(true), []);
 
-  const burst = useCallback((color: string) => { setFlash((f) => ({ n: f.n + 1, color })); setPackDone(true); }, []);
-
-  return (
-    <>
-      {o.phase === "summary" ? (
-        <Summary go={go} />
-      ) : !packDone ? (
-        <PackStage go={go} onBurst={burst} />
-      ) : (
-        <Cards go={go} dealt={dealt} />
-      )}
-      {flash.n > 0 && (
-        <motion.div
-          key={flash.n}
-          className="whiteflash"
-          style={{ background: `radial-gradient(circle at 50% 50%, #fff 0%, ${flash.color} 70%)` }}
-          initial={{ opacity: 1 }}
-          animate={{ opacity: 0 }}
-          transition={{ duration: 1.1, ease: "easeOut" }}
-        />
-      )}
-    </>
-  );
+  return o.phase === "summary" ? <Summary go={go} /> : !packDone ? <PackStage go={go} onBurst={done} /> : <Cards go={go} dealt={dealt} />;
 }
 
 /* ───────────────────────── Le paquet ───────────────────────── */
 
-/** Lumière qui sort du paquet : toujours la même, pour ne rien dévoiler du tirage. */
-const LIGHT = "#f4ffc4";
-
-/** Morceaux de papier arrachés le long de la déchirure (positions fixes : rien d'aléatoire à chaque rendu). */
-const SCRAPS = Array.from({ length: 16 }, (_, k) => ({
-  x: 6 + ((k * 37) % 88), // départ le long de la ligne, en % de la largeur
-  dx: ((k * 53) % 120) - 60,
-  dy: -90 - ((k * 41) % 110),
+/** Morceaux d'aluminium arrachés le long de la déchirure (positions fixes : rien d'aléatoire à chaque rendu). */
+const SCRAPS = Array.from({ length: 10 }, (_, k) => ({
+  x: 18 + ((k * 37) % 64), // départ le long de la ligne, en % de la largeur
+  dx: ((k * 53) % 90) - 30,
+  dy: -60 - ((k * 41) % 80),
   r: ((k * 67) % 540) - 270,
-  s: 6 + ((k * 13) % 9),
-  c: ["#c8f31d", "#7c3aed", "#0b0f1c", "#e9ff7a", "#a855f7"][k % 5]!,
+  s: 4 + ((k * 13) % 6),
+  c: ["#d9dee5", "#c8f31d", "#9aa4b1", "#7c3aed", "#eef1f4"][k % 5]!,
   d: (k % 4) * 0.03,
 }));
-/** Part de la largeur du paquet à glisser pour le déchirer. */
-const TEAR_AT = 0.55;
+/** Part de la largeur de l'image à parcourir pour déchirer : à peu près toute la largeur du paquet (68 %). */
+const TEAR_AT = 0.6;
+/** Le doigt peut descendre (ou monter) d'environ 1 cm en déchirant ; au-delà, la déchirure s'annule. */
+const MAX_DY = 38;
 
-function PackStage({ go, onBurst }: { go: (t: Tab) => void; onBurst: (color: string) => void }) {
+function PackStage({ go, onBurst }: { go: (t: Tab) => void; onBurst: () => void }) {
   const g = useGame();
   const o = g.opening!;
-  const [step, setStep] = useState<"idle" | "charge" | "tear">("idle");
-  // déchirure au doigt : avancée de 0 à 1 le long du haut du paquet
+  // idle → (charge si on touche sans glisser) → tear (le haut s'arrache) → out (les cartes sortent) → gone (le paquet s'en va)
+  const [step, setStep] = useState<"idle" | "charge" | "tear" | "out" | "gone">("idle");
+  // déchirure au doigt : avancée de 0 à 1 le long du haut du paquet, et décalage vertical du doigt
   const [rip, setRip] = useState(0);
+  const [dy, setDy] = useState(0);
+  const [msg, setMsg] = useState<string | null>(null);
   const timers = useRef<number[]>([]);
-  const drag = useRef<{ x: number; w: number; moved: boolean; last: number } | null>(null);
+  const drag = useRef<{ x: number; y: number; w: number; moved: boolean; last: number } | null>(null);
   useEffect(() => () => timers.current.forEach((t) => window.clearTimeout(t)), []);
   const at = (ms: number, fn: () => void) => timers.current.push(window.setTimeout(fn, ms));
 
-  /** Le paquet est déchiré : tirage enregistré tout de suite, puis la lumière jaillit. */
-  const tearOpen = (afterMs: number) => {
+  /** Le haut est arraché : tirage enregistré tout de suite, puis les cartes sortent du paquet, et le paquet s'en va. */
+  const tearOpen = () => {
     g.openNow(); // tirage généré et sauvegardé immédiatement, avant l'animation
-    setStep("tear"); setRip(1); sfx.tear(); haptic(60);
-    at(afterMs, () => sfx.burst());
-    at(afterMs + 150, () => onBurst(LIGHT));
+    setStep("tear"); setRip(1); setDy(0); setMsg(null);
+    sfx.tear(); haptic(50);
+    at(380, () => { setStep("out"); sfx.burst(); });
+    at(1150, () => setStep("gone"));
+    at(1600, () => onBurst());
   };
 
-  /** Toucher le paquet : il se charge tout seul, puis se déchire. */
+  /** Toucher le paquet sans glisser : il se froisse dans la main, puis le haut se déchire tout seul. */
   const open = () => {
     if (step !== "idle") return;
     unlockAudio();
     setStep("charge");
-    sfx.charge(0.95);
-    haptic([20, 40, 30, 40, 40]);
-    at(950, () => tearOpen(280));
+    sfx.charge(0.75);
+    haptic([20, 40, 30, 40]);
+    at(750, tearOpen);
   };
 
   const onDown = (e: React.PointerEvent) => {
     if (step !== "idle") return;
     unlockAudio();
-    drag.current = { x: e.clientX, w: e.currentTarget.getBoundingClientRect().width, moved: false, last: 0 };
+    drag.current = { x: e.clientX, y: e.clientY, w: e.currentTarget.getBoundingClientRect().width, moved: false, last: 0 };
+    setMsg(null);
     try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* ignoré */ }
+  };
+  const cancel = (text: string | null) => {
+    drag.current = null;
+    setRip(0); setDy(0);
+    if (text) { setMsg(text); sfx.error(); haptic(30); }
   };
   const onMove = (e: React.PointerEvent) => {
     const d = drag.current;
     if (!d || step !== "idle") return;
     const dx = Math.abs(e.clientX - d.x);
+    const ddy = e.clientY - d.y;
     if (dx > 8) d.moved = true;
     if (!d.moved) return;
+    // le doigt est descendu (ou monté) trop loin : on lâche, comme un vrai paquet qui glisse des doigts
+    if (Math.abs(ddy) > MAX_DY) { cancel("Reste le long du haut du paquet"); return; }
     const p = Math.min(1, dx / (d.w * TEAR_AT));
-    setRip(p);
-    // petits crissements de papier au fil du geste
-    if (p - d.last > 0.12) { d.last = p; sfx.rip(); haptic(8); }
-    if (p >= 1) { drag.current = null; tearOpen(160); }
+    setRip(p); setDy(ddy);
+    // petits froissements d'aluminium au fil du geste
+    if (p - d.last > 0.12) { d.last = p; sfx.rip(); haptic(6); }
+    if (p >= 1) { drag.current = null; tearOpen(); }
   };
   const onUp = () => {
     const d = drag.current;
     drag.current = null;
     if (!d || step !== "idle") return;
     if (!d.moved) { open(); return; }
-    setRip(0); // geste trop court : le paquet se referme
+    cancel(null); // lâché avant la fin : le haut se recolle
   };
 
   const charging = step === "charge";
-  const tearing = step === "tear";
-  const light = LIGHT;
+  const torn = step === "tear" || step === "out" || step === "gone";
+  const front = 16 + rip * 68; // position de la déchirure, en % de la largeur de l'image
+  // le paquet suit un peu le doigt (vers le bas ou le haut), le morceau arraché le suit davantage
+  const follow = Math.max(-10, Math.min(14, dy * 0.3));
 
   return (
     <div className="stage">
@@ -136,7 +129,7 @@ function PackStage({ go, onBurst }: { go: (t: Tab) => void; onBurst: (color: str
       </div>
       <div className="center-copy">
         <h1>Ton booster</h1>
-        <p>{step === "idle" ? (rip > 0 ? "Continue…" : "Glisse le long du haut pour le déchirer, ou touche-le.") : charging ? "Ça vibre…" : "Il s’ouvre !"}</p>
+        <p>{step === "idle" ? (rip > 0 ? "Continue jusqu’au bout…" : "Glisse ton doigt le long du haut pour l’ouvrir.") : charging ? "Ça s’ouvre…" : torn ? "Tes cartes !" : ""}</p>
         {o.kind === "welcome2" && <p className="tagline">✦ Booster de bienvenue amélioré</p>}
         {o.kind === "welcome1" && <p className="tagline">✦ Booster de bienvenue</p>}
         {o.kind === "streak" && <p className="tagline">✦ Booster de série amélioré</p>}
@@ -145,22 +138,9 @@ function PackStage({ go, onBurst }: { go: (t: Tab) => void; onBurst: (color: str
       <div className="packstage">
         <motion.div
           className="packaura"
-          animate={
-            tearing ? { opacity: 1, scale: 2.6 }
-              : charging ? { opacity: [0.4, 1], scale: [1, 2.1] }
-                : { opacity: [0.35, 0.6, 0.35], scale: [1, 1.08, 1] }
-          }
-          transition={tearing ? { duration: 0.4 } : charging ? { duration: 0.95, ease: "easeIn" } : { duration: 3, repeat: Infinity }}
+          animate={step === "gone" ? { opacity: 0 } : { opacity: [0.3, 0.5, 0.3], scale: [1, 1.05, 1] }}
+          transition={step === "gone" ? { duration: 0.4 } : { duration: 3, repeat: Infinity }}
         />
-        {(charging || tearing) && (
-          <motion.div
-            className="packrays"
-            style={tearing ? { background: `repeating-conic-gradient(from 0deg, ${light} 0 4deg, transparent 4deg 14deg)` } : undefined}
-            initial={{ opacity: 0, rotate: 0, scale: 0.8 }}
-            animate={tearing ? { opacity: 1, rotate: 140, scale: 1.25 } : { opacity: [0, 0.8], rotate: 70, scale: 1 }}
-            transition={{ duration: tearing ? 0.55 : 0.95, ease: "easeIn" }}
-          />
-        )}
 
         <motion.button
           className="pack"
@@ -170,62 +150,80 @@ function PackStage({ go, onBurst }: { go: (t: Tab) => void; onBurst: (color: str
           onPointerDown={onDown}
           onPointerMove={onMove}
           onPointerUp={onUp}
-          onPointerCancel={() => { drag.current = null; if (step === "idle") setRip(0); }}
+          onPointerCancel={() => cancel(null)}
           animate={
-            charging
-              ? { rotate: [0, -3, 3, -5, 5, -7, 7, -9, 9, 0], scale: [1, 1.03, 1.06, 1.09, 1.12, 1.15, 1.2, 1.26, 1.3, 1.34], y: 0 }
-              : tearing
-                ? { rotate: 0, scale: 1.3, y: 26, opacity: [1, 1, 0] }
-                : rip > 0 ? { y: 0, rotate: 0, scale: 1 + rip * 0.06 }
-                  : { y: [0, -9, 0], rotate: 0, scale: 1 }
+            charging ? { rotate: [0, -1.5, 1.5, -2, 2, 0], y: 0, scale: 1.02 }
+              : step === "out" ? { y: 0, scale: 1 }
+                : step === "gone" ? { y: "18%", scale: 0.96 }
+                  : rip > 0 ? { y: follow, rotate: 0, scale: 1 }
+                    : { y: [0, -6, 0], rotate: 0, scale: 1 }
           }
           transition={
-            charging ? { duration: 0.95, ease: "easeIn" }
-              : tearing ? { duration: 0.55, ease: "easeIn" }
-                : rip > 0 ? { type: "spring", stiffness: 300, damping: 24 }
-                  : { duration: 2.8, repeat: Infinity, ease: "easeInOut" }
+            charging ? { duration: 0.75, ease: "easeInOut" }
+              : step === "gone" ? { duration: 0.45, ease: "easeIn" }
+                : rip > 0 ? { type: "spring", stiffness: 500, damping: 35 }
+                  : step === "idle" ? { duration: 2.8, repeat: Infinity, ease: "easeInOut" }
+                    : { duration: 0.3 }
           }
         >
           <div className="tearwrap">
-            {/* corps du paquet */}
-            <img className="tbody" src="/assets/ui/booster.webp" alt="Booster" draggable={false} />
-            {/* haut du paquet : il se soulève sous le doigt, puis s'arrache et s'envole */}
+            {/* les cartes, rangées dans le paquet : elles sortent par le haut une fois l'aluminium arraché */}
+            <motion.div
+              className="packcards"
+              initial={false}
+              animate={step === "out" || step === "gone" ? { y: "-62%" } : { y: 0 }}
+              transition={{ duration: 0.65, ease: [0.25, 0.8, 0.3, 1] }}
+            >
+              {[2, 1, 0].map((k) => (
+                <span key={k} style={{ translate: `${k * 1.5}% ${-k * 1.2}%`, rotate: `${(k - 1) * 1.2}deg` }}><CardBack /></span>
+              ))}
+            </motion.div>
+            {/* corps du paquet : il cache les cartes, puis glisse vers le bas et disparaît */}
+            <motion.img
+              className="tbody"
+              src="/assets/ui/booster.webp"
+              alt="Booster"
+              draggable={false}
+              animate={step === "gone" ? { y: "70%", opacity: 0 } : { y: 0, opacity: 1 }}
+              transition={{ duration: 0.45, ease: "easeIn" }}
+            />
+            {/* haut du paquet, partie pas encore déchirée (à droite du doigt) */}
+            {!torn && (
+              <img className="tflap" src="/assets/ui/booster.webp" alt="" draggable={false}
+                style={{ clipPath: `inset(0 0 79% ${front}%)` }} />
+            )}
+            {/* partie déjà arrachée (à gauche du doigt) : elle se soulève et suit le doigt, puis s'envole */}
             <motion.img
               className="tflap"
               src="/assets/ui/booster.webp"
               alt=""
               draggable={false}
-              animate={tearing ? { y: -190, x: 60, rotate: 34, opacity: 0 } : { y: -rip * 8, x: rip * 4, rotate: rip * 7, opacity: 1 }}
-              transition={tearing ? { duration: 0.6, ease: [0.2, 0.7, 0.3, 1] } : { type: "spring", stiffness: 400, damping: 30 }}
+              style={{ clipPath: torn ? "inset(0 0 79% 0)" : `inset(0 ${100 - front}% 79% 0)`, ["--ox" as string]: `${front}%` }}
+              animate={torn ? { y: -150, x: 70, rotate: 28, opacity: 0 } : { y: dy * 0.35 - rip * 6, x: 0, rotate: -rip * 9, opacity: 1 }}
+              transition={torn ? { duration: 0.55, ease: [0.2, 0.7, 0.3, 1] } : { type: "spring", stiffness: 520, damping: 34 }}
             />
-            {/* ligne de déchirure qui brille au fil du geste */}
-            {step === "idle" && <span className="tearguide" aria-hidden />}
-            {(rip > 0 || charging) && (
-              <span className="tearline" aria-hidden style={{ width: `${(charging ? 1 : rip) * 100}%`, transition: charging ? "width .9s ease-in" : undefined }} />
-            )}
-            {/* morceaux de papier arrachés */}
-            {tearing && SCRAPS.map((s, k) => (
+            {/* repère : fine barre rouge-orangé + petite flèche qui glisse */}
+            {step === "idle" && rip === 0 && <span className="tearbar" aria-hidden><i /></span>}
+            {/* bord argenté de l'aluminium déchiré */}
+            {!torn && rip > 0 && <span className="tedge" aria-hidden style={{ width: `${rip * 68}%` }} />}
+            {/* petits morceaux d'aluminium */}
+            {step === "tear" && SCRAPS.map((s, k) => (
               <motion.i
                 key={k}
                 className="scrap"
                 style={{ left: `${s.x}%`, width: s.s, height: s.s * 0.7, background: s.c }}
                 initial={{ x: 0, y: 0, rotate: 0, opacity: 1 }}
-                animate={{ x: s.dx, y: [0, s.dy, s.dy + 160], rotate: s.r, opacity: [1, 1, 0] }}
-                transition={{ duration: 1.1, delay: s.d, ease: "easeOut", times: [0, 0.45, 1] }}
+                animate={{ x: s.dx, y: [0, s.dy, s.dy + 120], rotate: s.r, opacity: [1, 1, 0] }}
+                transition={{ duration: 0.9, delay: s.d, ease: "easeOut", times: [0, 0.45, 1] }}
               />
             ))}
-            {/* lumière qui jaillit de la déchirure */}
-            {tearing && (
-              <motion.span
-                className="tbeam"
-                style={{ background: `radial-gradient(ellipse 50% 100% at 50% 100%, #fff 0, ${light} 38%, transparent 72%)` }}
-                initial={{ scaleY: 0, opacity: 0 }}
-                animate={{ scaleY: 4, opacity: [0, 1, 0.55] }}
-                transition={{ duration: 0.45, ease: "easeOut" }}
-              />
-            )}
           </div>
         </motion.button>
+        <AnimatePresence>
+          {msg && (
+            <motion.div className="tearmsg" initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>{msg}</motion.div>
+          )}
+        </AnimatePresence>
       </div>
       <div className="count-label">5 cartes à découvrir.</div>
     </div>
@@ -352,13 +350,13 @@ function Cards({ go, dealt }: { go: (t: Tab) => void; dealt: boolean }) {
   const [area, box] = useBox<HTMLDivElement>();
   const later = (ms: number, fn: () => void) => timers.current.push(window.setTimeout(fn, ms));
 
-  useEffect(() => { if (dealt) sfx.deal(5); }, [dealt]);
+  useEffect(() => { if (dealt) sfx.place(); }, [dealt]);
   // en quittant l'écran, plus aucun son ni effet en retard
   useEffect(() => () => { timers.current.forEach((t) => window.clearTimeout(t)); if (holdTimer.current) window.clearTimeout(holdTimer.current); }, []);
 
   useEffect(() => {
     if (!intro) return;
-    const t = setTimeout(() => setIntro(false), 1500);
+    const t = setTimeout(() => setIntro(false), 650);
     return () => clearTimeout(t);
   }, [intro]);
 
@@ -430,7 +428,7 @@ function Cards({ go, dealt }: { go: (t: Tab) => void; dealt: boolean }) {
   revealRef.current = doReveal;
   useEffect(() => {
     if (intro || charging !== null || shown[idx]) return;
-    const t = window.setTimeout(() => revealRef.current(idx), 320);
+    const t = window.setTimeout(() => revealRef.current(idx), 200);
     return () => window.clearTimeout(t);
   }, [idx, intro, charging, shown]);
 
@@ -594,7 +592,7 @@ function Cards({ go, dealt }: { go: (t: Tab) => void; dealt: boolean }) {
                 // pile : la carte du dessus devant, les suivantes derrière ; les cartes passées s'envolent par-dessus
                 zIndex: d < 0 ? 40 : 30 - d * 2, pointerEvents: isCur ? "auto" : "none",
               }}
-              initial={dealt ? { x: 0, y: cardH * 0.45, scale: 0.35, opacity: 0, rotate: (i - 2) * 9 } : false}
+              initial={dealt ? { x: 0, y: -cardH * 0.12, scale: 0.86, opacity: 0, rotate: 0 } : false}
               animate={
                 d < 0
                   ? { x: flyDir[i]! * (box.w / 2 + cardW), y: -cardH * 0.08, rotate: flyDir[i]! * 24, scale: 0.95, opacity: 0 }
@@ -609,7 +607,7 @@ function Cards({ go, dealt }: { go: (t: Tab) => void; dealt: boolean }) {
               transition={
                 dragX !== 0 && !intro
                   ? { duration: 0 }
-                  : { type: "spring", stiffness: 240, damping: 26, delay: intro ? 0.15 + i * 0.1 : 0 }
+                  : { type: "spring", stiffness: 240, damping: 26, delay: intro ? i * 0.03 : 0 }
               }
             >
               {/* halo de rareté */}
@@ -653,7 +651,7 @@ function Cards({ go, dealt }: { go: (t: Tab) => void; dealt: boolean }) {
                   animate={{ rotateY: isShown ? 180 : 0 }}
                   initial={false}
                   // les grandes raretés se retournent plus lentement
-                  transition={{ duration: c.rarity === "LR" ? 1.2 : top ? 0.85 : 0.55, ease: [0.2, 0.8, 0.2, 1] }}
+                  transition={{ duration: c.rarity === "LR" ? 1.2 : top ? 0.85 : 0.42, ease: [0.2, 0.8, 0.2, 1] }}
                 >
                   <div className="face back">
                     <CardBack />

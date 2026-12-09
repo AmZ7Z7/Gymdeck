@@ -404,19 +404,31 @@ button.cell { display: block; text-align: left; }
 .stepper input:focus { border-color: var(--lime); }
 .soon.live { background: rgba(200,243,29,.14); color: var(--lime); }
 
-/* ───────── Déchirure du paquet ───────── */
+/* ───────── Déchirure du paquet (façon Pokémon TCG) ───────── */
+/* Le paquet occupe 16 %→84 % de la largeur de l'image et 15,6 %→86,4 % de sa hauteur ; la soudure du haut finit à 20,5 % :
+   on déchire juste en dessous (21 %), sans jamais toucher aux cartes qui sont plus bas dans le paquet. */
 .tearwrap { position: relative; width: 100%; height: 100%; }
 .tearwrap img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
-.tearwrap .tbody { clip-path: inset(20% 0 0 0); }
-.tearwrap .tflap { clip-path: inset(0 0 80% 0); transform-origin: 20% 100%; }
-/* déchirure au doigt : repère en pointillés, puis ligne de lumière qui avance avec le geste */
+.tearwrap .tbody { clip-path: inset(21% 0 0 0); }
+.tearwrap .tflap { transform-origin: var(--ox, 16%) 21%; }
 .packstage .pack { touch-action: none; }
-.tearguide { position: absolute; left: 6%; right: 6%; top: 20%; height: 0; border-top: 2px dashed rgba(244,255,196,.55); pointer-events: none; animation: guidePulse 1.6s ease-in-out infinite; }
-.tearguide::after { content: "›"; position: absolute; right: -4px; top: -15px; font-family: var(--display); font-weight: 800; font-size: 22px; color: #f4ffc4; text-shadow: 0 0 8px #c8f31d; }
-@keyframes guidePulse { 50% { opacity: .35; } }
-.tearline { position: absolute; left: 0; top: 20%; height: 4px; margin-top: -2px; border-radius: 2px; pointer-events: none; background: linear-gradient(90deg, #fff, #f4ffc4 70%, #c8f31d); box-shadow: 0 0 10px #f4ffc4, 0 0 22px #c8f31d; }
-.scrap { position: absolute; top: 20%; z-index: 3; pointer-events: none; clip-path: polygon(0 20%, 60% 0, 100% 45%, 75% 100%, 15% 85%); }
-@media (prefers-reduced-motion: reduce) { .tearguide { animation: none; } }
+/* repère : fine barre rouge-orangé le long du haut, une petite flèche glisse dessus en boucle */
+.tearbar { position: absolute; left: 18%; right: 18%; top: 21%; height: 3px; margin-top: -1.5px; border-radius: 3px; pointer-events: none;
+  background: linear-gradient(90deg, #e8341c, #ff7a1f); box-shadow: 0 0 6px rgba(255,92,31,.75); }
+.tearbar i { position: absolute; top: 50%; left: 0; width: 9px; height: 9px; margin: -5px 0 0 -6px; border: solid #ffe2c4; border-width: 2.5px 2.5px 0 0;
+  rotate: 45deg; filter: drop-shadow(0 0 3px #ff6a1f); animation: tearArrow 1.5s cubic-bezier(.45,0,.3,1) infinite; }
+@keyframes tearArrow { 0% { left: 0; opacity: 0; } 15% { opacity: 1; } 80% { opacity: 1; } 100% { left: 100%; opacity: 0; } }
+/* bord déchiré : l'aluminium argenté apparaît là où le doigt est passé */
+.tedge { position: absolute; left: 16%; top: 21%; height: 4px; margin-top: -2px; pointer-events: none; background: linear-gradient(#fff, #aeb7c2);
+  -webkit-mask: conic-gradient(from 135deg at top, #0000, #000 1deg 89deg, #0000 90deg) 0 0 / 7px 100%; mask: conic-gradient(from 135deg at top, #0000, #000 1deg 89deg, #0000 90deg) 0 0 / 7px 100%;
+  filter: drop-shadow(0 0 2px rgba(255,255,255,.6)); }
+/* les cartes rangées dans le paquet (plus étroites que lui), cachées par l'emballage jusqu'à ce qu'elles sortent par le haut */
+.packcards { position: absolute; left: 21%; width: 58%; top: 24%; aspect-ratio: 1 / 1.44; pointer-events: none; }
+.packcards span { position: absolute; inset: 0; border-radius: 5%; overflow: hidden; box-shadow: 0 4px 14px rgba(0,0,0,.55); }
+.packcards img { width: 100%; height: 100%; object-fit: cover; }
+.scrap { position: absolute; top: 21%; z-index: 3; pointer-events: none; clip-path: polygon(0 20%, 60% 0, 100% 45%, 75% 100%, 15% 85%); }
+.tearmsg { position: absolute; left: 0; right: 0; bottom: -2px; text-align: center; font-size: 13px; color: #ffb38a; pointer-events: none; }
+@media (prefers-reduced-motion: reduce) { .tearbar i { animation: none; left: 92%; } }
 /* suspense UR / LR : lumière qui s'échappe des bords du dos, fissures arc-en-ciel sur une légendaire */
 .leak { position: absolute; inset: 0; border-radius: 6%; pointer-events: none; animation: leakIn 1s ease-in forwards; }
 .leak.lr { animation-duration: 1.9s; box-shadow: 0 0 0 2px #fff; }
