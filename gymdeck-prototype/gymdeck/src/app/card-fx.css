@@ -174,8 +174,3 @@
 .fxgrid figure { margin: 0; }
 .fxgrid figcaption { margin-top: 12px; font-size: 14px; color: #cfd6e8; text-align: center; }
 .fxgrid figcaption b { font-family: var(--display); font-style: italic; font-size: 18px; margin-right: 4px; }
-.fxcompare { display: grid; gap: 34px; margin-bottom: 20px; }
-.fxpair { display: grid; grid-template-columns: repeat(2, minmax(0, 260px)); justify-content: center; gap: 22px; }
-.fxpair figure { margin: 0; }
-.fxpair figcaption { margin-top: 10px; font-size: 14px; color: #cfd6e8; text-align: center; }
-.fxpair figcaption b { font-family: var(--display); font-style: italic; font-size: 18px; margin-right: 4px; }

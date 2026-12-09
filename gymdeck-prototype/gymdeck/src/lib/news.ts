@@ -10,6 +10,9 @@ export const NEWS: NewsEntry[] = [
     date: "décembre 2026",
     title: "Des ouvertures plus spectaculaires",
     items: [
+      "Plus de cartes rares : 2 % d’UR et 0,5 % de LR par carte (taux à voir dans Profil → Taux de drop).",
+      "Nouveaux visuels : lettres d’or et poussière dorée sur les UR, aurore et lettres chromées sur les LR.",
+      "Nouveaux sons, enregistrés : cartes, papier, jetons, chocs.",
       "Déchire ton booster du bout du doigt, en glissant le long du haut du paquet.",
       "Chaque carte brille en se retournant.",
       "Une UR laisse filtrer sa lumière dorée avant de se dévoiler, une LR se fissure avant d’exploser. Touche l’écran pour passer le suspense.",

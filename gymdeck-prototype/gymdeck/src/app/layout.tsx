@@ -35,7 +35,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   preload("/assets/ui/booster.webp", { as: "image" });
   return (
     <html lang="fr">
-      <body>
+      {/* fx2 : visuels des cartes selon la rareté, version validée le 9 déc. 2026 (src/app/card-fx.css) */}
+      <body className="fx2">
         {children}
         {/* statistiques de visite Vercel (sans cookie) */}
         <Analytics />

@@ -15,7 +15,7 @@ const DEMO: CardData[] = [
   { exerciseSlug: "developpe-incline", rarity: "UR", atq: 1104, def: 966, passive: { type: "ATQ", atqTenths: 36, defTenths: 0 } },
   { exerciseSlug: "leg-extension", rarity: "LR", atq: 1560, def: 1490, passive: { type: "BOTH", atqTenths: 31, defTenths: 29 } },
 ];
-const LABEL: Record<string, string> = { C: "Commune · sans effet", R: "Rare · sans effet", SR: "Rare · sans effet", SSR: "Très rare · reflet sur le cadre", UR: "Haute rareté · lumière autour du cadre", LR: "Rareté maximale · deux lumières, halo, éclats" };
+const LABEL: Record<string, string> = { C: "Commune · fond coloré", R: "Rare · fond coloré", SR: "Rare · fond coloré", SSR: "Très rare · lettres métal, reflet", UR: "Haute rareté · or, poussière, rayons", LR: "Rareté maximale · aurore, chrome, arc-en-ciel" };
 
 export default function TestCartes() {
   const [run, setRun] = useState(0);
@@ -31,17 +31,6 @@ export default function TestCartes() {
       <meta name="robots" content="noindex" />
       <h1>Aperçu des raretés</h1>
       <p>Passe la souris sur une carte, ou touche-la sur téléphone (le gyroscope marche aussi sur Android). Ordre des raretés inchangé : {RARITIES.join(" → ")}.</p>
-      <h2>Avant / après</h2>
-      <p>À gauche la version actuelle, à droite la nouvelle proposition (visuels v2).</p>
-      <div className="fxcompare">
-        {DEMO.map((c) => (
-          <div className="fxpair" key={c.rarity}>
-            <figure><CardFX card={c} /><figcaption>Actuelle</figcaption></figure>
-            <figure className="fx2"><CardFX card={c} /><figcaption><b style={{ color: RARITY_COLOR[c.rarity] }}>{c.rarity}</b> Nouvelle</figcaption></figure>
-          </div>
-        ))}
-      </div>
-      <h2>Les 6 raretés</h2>
       <div className="fxgrid">
         {DEMO.map((c) => (
           <figure key={c.rarity}>
