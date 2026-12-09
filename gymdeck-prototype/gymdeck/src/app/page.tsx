@@ -68,6 +68,13 @@ function Shell() {
   const online = useOnline();
   const wasOffline = useRef(false);
   useEffect(() => { applyTheme(); }, []);
+  // appui long sur une carte ou une image : pas de menu du téléphone (aperçu de l'image, image détourée, « enregistrer »)
+  useEffect(() => {
+    const block = (e: Event) => { const t = e.target as Element | null; if (t?.closest?.(".card, img, .arena, .cmatch")) e.preventDefault(); };
+    document.addEventListener("contextmenu", block);
+    document.addEventListener("dragstart", block);
+    return () => { document.removeEventListener("contextmenu", block); document.removeEventListener("dragstart", block); };
+  }, []);
   // script de fond : GymDeck s'ouvre aussi sans réseau (en ligne seulement, pas pendant le développement)
   useEffect(() => {
     if (process.env.NODE_ENV === "production" && "serviceWorker" in navigator) void navigator.serviceWorker.register("/sw.js").catch(() => undefined);

@@ -14,6 +14,9 @@
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); font-family: var(--body); }
 body { overscroll-behavior: none; -webkit-font-smoothing: antialiased; }
+/* appui long : pas d'aperçu ni d'image détourée sur les visuels du jeu, pas de sélection de texte sur les cartes et en combat */
+img { -webkit-touch-callout: none; -webkit-user-drag: none; }
+.card, .card *, .arena, .arena *, .cmatch, .cmatch * { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
 button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
 input { font: inherit; color: inherit; }
 
@@ -84,7 +87,7 @@ h2.section { font-family: var(--display); font-style: italic; font-weight: 800; 
 .card { position: relative; width: 100%; aspect-ratio: 1000 / 1440; container-type: inline-size; user-select: none; -webkit-user-select: none; }
 .card > img.frame { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .card .art { position: absolute; left: 7%; right: 7%; width: 86%; object-fit: contain; object-position: center bottom; }
-.card .brand { position: absolute; left: 7%; top: 1.9%; width: 25.5%; height: auto; pointer-events: none; filter: drop-shadow(0 .4cqw .6cqw rgba(0,0,0,.55)); }
+.card .brand { position: absolute; left: 7%; top: 3.4%; width: 20%; height: auto; pointer-events: none; filter: drop-shadow(0 .4cqw .6cqw rgba(0,0,0,.55)); }
 .card .badge { position: absolute; right: 5.5%; top: 2.2%; width: 29%; height: 9.5%; display: grid; place-items: center; font-family: var(--display); font-style: italic; font-weight: 800; font-size: 11cqw; line-height: 1; }
 .card .nameband { position: absolute; left: 8.8%; right: 7%; display: flex; align-items: center; font-family: var(--display); font-style: italic; font-weight: 800; text-transform: uppercase; font-size: 8.4cqw; line-height: .98; }
 .card .statband { position: absolute; left: 8.6%; right: 9.5%; display: flex; align-items: center; justify-content: space-between; gap: 2cqw; }
@@ -299,7 +302,7 @@ button.cell { display: block; text-align: left; }
 .ccell { position: relative; display: block; min-width: 0; text-align: left; }
 .ccell.ghost .card { opacity: .4; filter: grayscale(.8) brightness(.9); }
 .ccell .ghostlab { position: absolute; left: 50%; top: 6%; translate: -50% 0; width: 26%; aspect-ratio: 1; display: grid; place-items: center; border-radius: 50%; background: rgba(8,11,20,.75); border: 1.5px solid #4a5578; font-family: var(--display); font-style: italic; font-weight: 800; font-size: 20px; color: #9aa6c6; pointer-events: none; }
-.deckbadge { position: absolute; left: 50%; translate: -50% 0; top: -7px; padding: 1px 7px; border-radius: 6px; background: var(--lime); color: #0a0d14; font-family: var(--display); font-weight: 800; font-size: 12px; letter-spacing: .05em; z-index: 3; }
+.deckbadge { position: absolute; left: 50%; translate: -50% 0; top: 2px; padding: 1px 7px; border-radius: 6px; background: var(--lime); color: #0a0d14; font-family: var(--display); font-weight: 800; font-size: 12px; letter-spacing: .05em; z-index: 3; }
 .ccell .nm { margin-top: 4px; font-size: 12px; line-height: 1.2; color: var(--muted); text-align: center; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; min-height: 2.4em; }
 .statsline { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font-size: 14px; color: var(--muted); }
 .statsline b { color: var(--text); }
@@ -621,6 +624,8 @@ h2.section { text-shadow: 0 2px 0 rgba(0,0,0,.35); }
 
 /* Cartes dans les grilles : relief au toucher / survol ; les cartes hors écran ne sont pas dessinées (défilement fluide) */
 .cgrid > .ccell { content-visibility: auto; contain-intrinsic-size: auto 100px auto 150px; }
+/* grilles de sélection (Forge, Atelier, vitrine) : rien ne doit être rogné (contour vert, coche) */
+.cgrid > .ccell.pick { content-visibility: visible; }
 .ccell .card, .strip .cell .card { transition: transform .16s ease, filter .16s ease; }
 .ccell:active .card { transform: scale(.97); }
 @media (hover: hover) { .ccell:hover .card { transform: translateY(-3px); filter: drop-shadow(0 8px 14px rgba(0,0,0,.55)); } }
@@ -1344,7 +1349,7 @@ h2.section { text-shadow: 0 2px 0 rgba(0,0,0,.35); }
 .forgebtn { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; margin: 0 0 12px; padding: 10px 14px; border-color: #3d4f7a; }
 .forgebtn .t { flex: 1; font-family: var(--display); font-style: italic; font-weight: 800; font-size: 22px; text-transform: uppercase; line-height: 1; }
 .forgebtn .t .sub { display: block; font-family: var(--body); font-style: normal; font-weight: 400; text-transform: none; font-size: 13px; color: var(--muted); margin-top: 4px; line-height: 1.3; }
-.fb-ico { width: 38px; height: 38px; flex: 0 0 38px; display: grid; place-items: center; border-radius: 50%; background: radial-gradient(circle, rgba(60,196,255,.35), rgba(60,196,255,.05) 70%); color: #8fe0ff; font-size: 20px; text-shadow: 0 0 10px #3cc4ff; }
+.fb-ico { width: 50px; height: 50px; flex: 0 0 50px; display: grid; place-items: center; border-radius: 50%; background: radial-gradient(circle, rgba(60,196,255,.35), rgba(60,196,255,.05) 70%); color: #8fe0ff; font-size: 34px; line-height: 1; text-shadow: 0 0 10px #3cc4ff; }
 .fb-n { font-family: var(--display); font-style: italic; font-weight: 800; font-size: 20px; color: #8fe0ff; white-space: nowrap; }
 .forgebal { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
 .forgebal .t { font-family: var(--display); font-style: italic; font-weight: 800; font-size: 34px; color: #8fe0ff; line-height: 1; }
