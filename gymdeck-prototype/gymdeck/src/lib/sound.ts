@@ -179,6 +179,11 @@ export const sfx = {
     for (let i = 0; i < 9; i++) noise({ f0: 1500 + Math.random() * 1500, q: 2, dur: 0.035, gain: 0.04, at: i * 0.03, attack: 0.008 });
     tone({ f0: 110, f1: 70, dur: 0.12, gain: 0.08, at: 0.02 });
   },
+  /** Petit crissement de papier pendant que le doigt déchire le paquet. */
+  rip() {
+    noise({ f0: 2200 + Math.random() * 1400, q: 1.6, dur: 0.06, gain: 0.05, attack: 0.005 });
+    noise({ f0: 1300 + Math.random() * 900, q: 2.2, dur: 0.04, gain: 0.035, at: 0.025, attack: 0.004 });
+  },
   /** Le paquet s'ouvre : un « poum » rond puis un accord de cloches. */
   burst() {
     tone({ f0: 120, f1: 48, dur: 0.5, gain: 0.22, attack: 0.01 });

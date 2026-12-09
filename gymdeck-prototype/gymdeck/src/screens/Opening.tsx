@@ -55,24 +55,72 @@ export function Opening({ go }: { go: (t: Tab) => void }) {
 /** Lumière qui sort du paquet : toujours la même, pour ne rien dévoiler du tirage. */
 const LIGHT = "#f4ffc4";
 
+/** Morceaux de papier arrachés le long de la déchirure (positions fixes : rien d'aléatoire à chaque rendu). */
+const SCRAPS = Array.from({ length: 16 }, (_, k) => ({
+  x: 6 + ((k * 37) % 88), // départ le long de la ligne, en % de la largeur
+  dx: ((k * 53) % 120) - 60,
+  dy: -90 - ((k * 41) % 110),
+  r: ((k * 67) % 540) - 270,
+  s: 6 + ((k * 13) % 9),
+  c: ["#c8f31d", "#7c3aed", "#0b0f1c", "#e9ff7a", "#a855f7"][k % 5]!,
+  d: (k % 4) * 0.03,
+}));
+/** Part de la largeur du paquet à glisser pour le déchirer. */
+const TEAR_AT = 0.55;
+
 function PackStage({ go, onBurst }: { go: (t: Tab) => void; onBurst: (color: string) => void }) {
   const g = useGame();
   const o = g.opening!;
   const [step, setStep] = useState<"idle" | "charge" | "tear">("idle");
+  // déchirure au doigt : avancée de 0 à 1 le long du haut du paquet
+  const [rip, setRip] = useState(0);
   const timers = useRef<number[]>([]);
+  const drag = useRef<{ x: number; w: number; moved: boolean; last: number } | null>(null);
   useEffect(() => () => timers.current.forEach((t) => window.clearTimeout(t)), []);
+  const at = (ms: number, fn: () => void) => timers.current.push(window.setTimeout(fn, ms));
 
+  /** Le paquet est déchiré : tirage enregistré tout de suite, puis la lumière jaillit. */
+  const tearOpen = (afterMs: number) => {
+    g.openNow(); // tirage généré et sauvegardé immédiatement, avant l'animation
+    setStep("tear"); setRip(1); sfx.tear(); haptic(60);
+    at(afterMs, () => sfx.burst());
+    at(afterMs + 150, () => onBurst(LIGHT));
+  };
+
+  /** Toucher le paquet : il se charge tout seul, puis se déchire. */
   const open = () => {
     if (step !== "idle") return;
     unlockAudio();
     setStep("charge");
-    g.openNow(); // tirage généré et sauvegardé immédiatement, avant l'animation
     sfx.charge(0.95);
     haptic([20, 40, 30, 40, 40]);
-    const at = (ms: number, fn: () => void) => timers.current.push(window.setTimeout(fn, ms));
-    at(950, () => { setStep("tear"); sfx.tear(); haptic(60); });
-    at(1230, () => sfx.burst());
-    at(1380, () => onBurst(LIGHT));
+    at(950, () => tearOpen(280));
+  };
+
+  const onDown = (e: React.PointerEvent) => {
+    if (step !== "idle") return;
+    unlockAudio();
+    drag.current = { x: e.clientX, w: e.currentTarget.getBoundingClientRect().width, moved: false, last: 0 };
+    try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* ignoré */ }
+  };
+  const onMove = (e: React.PointerEvent) => {
+    const d = drag.current;
+    if (!d || step !== "idle") return;
+    const dx = Math.abs(e.clientX - d.x);
+    if (dx > 8) d.moved = true;
+    if (!d.moved) return;
+    const p = Math.min(1, dx / (d.w * TEAR_AT));
+    setRip(p);
+    // petits crissements de papier au fil du geste
+    if (p - d.last > 0.12) { d.last = p; sfx.rip(); haptic(8); }
+    if (p >= 1) { drag.current = null; tearOpen(160); }
+  };
+  const onUp = () => {
+    const d = drag.current;
+    drag.current = null;
+    if (!d || step !== "idle") return;
+    if (!d.moved) { open(); return; }
+    setRip(0); // geste trop court : le paquet se referme
   };
 
   const charging = step === "charge";
@@ -88,7 +136,7 @@ function PackStage({ go, onBurst }: { go: (t: Tab) => void; onBurst: (color: str
       </div>
       <div className="center-copy">
         <h1>Ton booster</h1>
-        <p>{step === "idle" ? "Touche le booster pour l’ouvrir." : charging ? "Ça vibre…" : "Il s’ouvre !"}</p>
+        <p>{step === "idle" ? (rip > 0 ? "Continue…" : "Glisse le long du haut pour le déchirer, ou touche-le.") : charging ? "Ça vibre…" : "Il s’ouvre !"}</p>
         {o.kind === "welcome2" && <p className="tagline">✦ Booster de bienvenue amélioré</p>}
         {o.kind === "welcome1" && <p className="tagline">✦ Booster de bienvenue</p>}
         {o.kind === "streak" && <p className="tagline">✦ Booster de série amélioré</p>}
@@ -118,33 +166,54 @@ function PackStage({ go, onBurst }: { go: (t: Tab) => void; onBurst: (color: str
           className="pack"
           aria-label="Ouvrir le booster"
           disabled={step !== "idle"}
-          onClick={open}
+          onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); } }}
+          onPointerDown={onDown}
+          onPointerMove={onMove}
+          onPointerUp={onUp}
+          onPointerCancel={() => { drag.current = null; if (step === "idle") setRip(0); }}
           animate={
             charging
               ? { rotate: [0, -3, 3, -5, 5, -7, 7, -9, 9, 0], scale: [1, 1.03, 1.06, 1.09, 1.12, 1.15, 1.2, 1.26, 1.3, 1.34], y: 0 }
               : tearing
-                ? { rotate: 0, scale: 1.38, y: 26, opacity: [1, 1, 0] }
-                : { y: [0, -9, 0], rotate: 0, scale: 1 }
+                ? { rotate: 0, scale: 1.3, y: 26, opacity: [1, 1, 0] }
+                : rip > 0 ? { y: 0, rotate: 0, scale: 1 + rip * 0.06 }
+                  : { y: [0, -9, 0], rotate: 0, scale: 1 }
           }
           transition={
             charging ? { duration: 0.95, ease: "easeIn" }
-              : tearing ? { duration: 0.5, ease: "easeIn" }
-                : { duration: 2.8, repeat: Infinity, ease: "easeInOut" }
+              : tearing ? { duration: 0.55, ease: "easeIn" }
+                : rip > 0 ? { type: "spring", stiffness: 300, damping: 24 }
+                  : { duration: 2.8, repeat: Infinity, ease: "easeInOut" }
           }
-          whileTap={{ scale: 0.96 }}
         >
           <div className="tearwrap">
             {/* corps du paquet */}
             <img className="tbody" src="/assets/ui/booster.webp" alt="Booster" draggable={false} />
-            {/* haut du paquet : il s'arrache et s'envole */}
+            {/* haut du paquet : il se soulève sous le doigt, puis s'arrache et s'envole */}
             <motion.img
               className="tflap"
               src="/assets/ui/booster.webp"
               alt=""
               draggable={false}
-              animate={tearing ? { y: -170, x: 40, rotate: 28, opacity: 0 } : { y: 0, x: 0, rotate: 0, opacity: 1 }}
-              transition={{ duration: 0.5, ease: "easeOut" }}
+              animate={tearing ? { y: -190, x: 60, rotate: 34, opacity: 0 } : { y: -rip * 8, x: rip * 4, rotate: rip * 7, opacity: 1 }}
+              transition={tearing ? { duration: 0.6, ease: [0.2, 0.7, 0.3, 1] } : { type: "spring", stiffness: 400, damping: 30 }}
             />
+            {/* ligne de déchirure qui brille au fil du geste */}
+            {step === "idle" && <span className="tearguide" aria-hidden />}
+            {(rip > 0 || charging) && (
+              <span className="tearline" aria-hidden style={{ width: `${(charging ? 1 : rip) * 100}%`, transition: charging ? "width .9s ease-in" : undefined }} />
+            )}
+            {/* morceaux de papier arrachés */}
+            {tearing && SCRAPS.map((s, k) => (
+              <motion.i
+                key={k}
+                className="scrap"
+                style={{ left: `${s.x}%`, width: s.s, height: s.s * 0.7, background: s.c }}
+                initial={{ x: 0, y: 0, rotate: 0, opacity: 1 }}
+                animate={{ x: s.dx, y: [0, s.dy, s.dy + 160], rotate: s.r, opacity: [1, 1, 0] }}
+                transition={{ duration: 1.1, delay: s.d, ease: "easeOut", times: [0, 0.45, 1] }}
+              />
+            ))}
             {/* lumière qui jaillit de la déchirure */}
             {tearing && (
               <motion.span
@@ -215,6 +284,31 @@ function Burst({ rarity, size }: { rarity: Rarity; size: number }) {
         />
       ))}
     </div>
+  );
+}
+
+/** Fissures lumineuses qui s'ouvrent sur le dos d'une carte légendaire, pendant le suspense. */
+const CRACKS = [
+  "M50 8 L46 24 L54 34 L44 52 L52 66 L47 82 L51 96",
+  "M46 24 L30 30 L22 44",
+  "M54 34 L70 38 L80 30",
+  "M44 52 L28 60 L18 74",
+  "M52 66 L68 72 L76 88",
+  "M47 82 L36 90",
+];
+function Cracks() {
+  return (
+    <svg className="cracks" viewBox="0 0 100 144" preserveAspectRatio="none" aria-hidden>
+      {CRACKS.map((d, k) => (
+        <motion.path
+          key={k}
+          d={d}
+          initial={{ pathLength: 0, opacity: 0 }}
+          animate={{ pathLength: 1, opacity: 1 }}
+          transition={{ duration: k === 0 ? 0.9 : 0.5, delay: k === 0 ? 0.2 : 0.55 + k * 0.17, ease: "easeIn" }}
+        />
+      ))}
+    </svg>
   );
 }
 
@@ -299,20 +393,36 @@ function Cards({ go, dealt }: { go: (t: Tab) => void; dealt: boolean }) {
     }
   };
 
-  /** Aucun indice avant de retourner la carte : la cinématique LR se joue une fois la carte visible. */
+  /**
+   * Suspense avant une UR ou une LR, carte encore face cachée :
+   * UR : le dos tremble et une lumière dorée s'échappe des bords (≈ 1 s) ;
+   * LR : le dos se fissure, la lumière est aspirée, puis explosion (≈ 1,9 s). Un toucher passe le suspense.
+   */
+  const pending = useRef<{ t: number; finish: () => void } | null>(null);
   const doReveal = (i: number) => {
     if (charging !== null || shown[i]) return;
     g.reveal(i); // enregistré tout de suite : si on quitte, la carte reste révélée
-    if (cards[i]!.rarity === "LR") {
-      setShown((s) => s.map((v, k) => (k === i ? true : v)));
-      sfx.flip();
-      setCharging(i);
+    const r = cards[i]!.rarity;
+    if (!isTop(r)) { flipNow(i); return; }
+    setCharging(i);
+    const finish = () => { pending.current = null; setCharging(null); setLegend(null); flipNow(i); };
+    if (r === "LR") {
       setLegend("charge"); sfx.legendCharge();
       haptic([30, 60, 30, 60, 30, 60, 40, 40, 40, 40, 80]);
-      later(1900, () => { setCharging(null); flipNow(i); });
     } else {
-      flipNow(i);
+      sfx.heartbeat();
+      haptic([30, 90, 30, 90, 60]);
     }
+    const t = window.setTimeout(finish, r === "LR" ? 1900 : 1000);
+    timers.current.push(t);
+    pending.current = { t, finish };
+  };
+  /** Toucher pendant le suspense : la carte se retourne tout de suite. */
+  const skipCharge = () => {
+    const p = pending.current;
+    if (!p) return;
+    window.clearTimeout(p.t);
+    p.finish();
   };
 
   // Comme dans Pokémon : la carte qui arrive sur le dessus de la pile se retourne toute seule (un seul geste par carte).
@@ -337,7 +447,7 @@ function Cards({ go, dealt }: { go: (t: Tab) => void; dealt: boolean }) {
 
   /** Toucher ou glisser la carte du dessus : la révéler si elle est cachée, sinon passer à celle de derrière. */
   const act = (dir: number) => {
-    if (charging !== null) return;
+    if (charging !== null) return skipCharge();
     if (!shown[idx]) return doReveal(idx);
     advance(dir);
   };
@@ -428,7 +538,7 @@ function Cards({ go, dealt }: { go: (t: Tab) => void; dealt: boolean }) {
   const curTop = !!cur && isTop(cur.rarity);
 
   const hint = charging !== null
-    ? "Attention…"
+    ? (cards[charging]?.rarity === "LR" ? "Quelque chose arrive…" : "Attention…")
     : !curShown
       ? "La carte se retourne…"
       : idx < n - 1
@@ -542,11 +652,20 @@ function Cards({ go, dealt }: { go: (t: Tab) => void; dealt: boolean }) {
                   className="flipper"
                   animate={{ rotateY: isShown ? 180 : 0 }}
                   initial={false}
-                  // la légendaire se retourne au ralenti
-                  transition={{ duration: c.rarity === "LR" ? 1.5 : top ? 0.95 : 0.6, ease: [0.2, 0.8, 0.2, 1] }}
+                  // les grandes raretés se retournent plus lentement
+                  transition={{ duration: c.rarity === "LR" ? 1.2 : top ? 0.85 : 0.55, ease: [0.2, 0.8, 0.2, 1] }}
                 >
-                  <div className="face back"><CardBack /></div>
-                  <div className="face front"><CardFX card={c} tilt={false} /></div>
+                  <div className="face back">
+                    <CardBack />
+                    {/* suspense : la lumière s'échappe des bords (UR), le dos se fissure (LR) */}
+                    {charging === i && <span className={`leak ${c.rarity === "LR" ? "lr" : ""}`} style={{ ["--rc" as string]: color }} aria-hidden />}
+                    {charging === i && c.rarity === "LR" && <Cracks />}
+                  </div>
+                  <div className="face front">
+                    <CardFX card={c} tilt={false} />
+                    {/* reflet qui balaie la carte au moment où elle se retourne */}
+                    {fx?.i === i && <span key={fx.key} className="sheenwrap" aria-hidden><i className={`flipsheen ${top ? "top" : ""}`} /></span>}
+                  </div>
                 </motion.div>
               </motion.div>
 

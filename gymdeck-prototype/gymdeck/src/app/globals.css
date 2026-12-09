@@ -398,8 +398,32 @@ button.cell { display: block; text-align: left; }
 .tearwrap img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
 .tearwrap .tbody { clip-path: inset(20% 0 0 0); }
 .tearwrap .tflap { clip-path: inset(0 0 80% 0); transform-origin: 20% 100%; }
+/* déchirure au doigt : repère en pointillés, puis ligne de lumière qui avance avec le geste */
+.packstage .pack { touch-action: none; }
+.tearguide { position: absolute; left: 6%; right: 6%; top: 20%; height: 0; border-top: 2px dashed rgba(244,255,196,.55); pointer-events: none; animation: guidePulse 1.6s ease-in-out infinite; }
+.tearguide::after { content: "›"; position: absolute; right: -4px; top: -15px; font-family: var(--display); font-weight: 800; font-size: 22px; color: #f4ffc4; text-shadow: 0 0 8px #c8f31d; }
+@keyframes guidePulse { 50% { opacity: .35; } }
+.tearline { position: absolute; left: 0; top: 20%; height: 4px; margin-top: -2px; border-radius: 2px; pointer-events: none; background: linear-gradient(90deg, #fff, #f4ffc4 70%, #c8f31d); box-shadow: 0 0 10px #f4ffc4, 0 0 22px #c8f31d; }
+.scrap { position: absolute; top: 20%; z-index: 3; pointer-events: none; clip-path: polygon(0 20%, 60% 0, 100% 45%, 75% 100%, 15% 85%); }
+@media (prefers-reduced-motion: reduce) { .tearguide { animation: none; } }
+/* suspense UR / LR : lumière qui s'échappe des bords du dos, fissures arc-en-ciel sur une légendaire */
+.leak { position: absolute; inset: 0; border-radius: 6%; pointer-events: none; animation: leakIn 1s ease-in forwards; }
+.leak.lr { animation-duration: 1.9s; box-shadow: 0 0 0 2px #fff; }
+@keyframes leakIn { from { box-shadow: 0 0 0 0 transparent, inset 0 0 0 0 transparent; } to { box-shadow: 0 0 0 3px var(--rc), 0 0 34px 6px var(--rc), inset 0 0 46px var(--rc); } }
+.cracks { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+.cracks path { fill: none; stroke: #fff; stroke-width: 2.8; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke;
+  filter: drop-shadow(0 0 2px #fff) drop-shadow(0 0 5px #ff4fa3) drop-shadow(0 0 9px #3cc4ff); }
+/* reflet qui balaie la carte quand elle se retourne */
+.sheenwrap { position: absolute; inset: 0; overflow: hidden; border-radius: 4%; pointer-events: none; }
+.flipsheen { position: absolute; top: -20%; bottom: -20%; left: -60%; width: 45%; pointer-events: none; mix-blend-mode: screen;
+  background: linear-gradient(100deg, transparent, rgba(255,255,255,.55) 50%, transparent); transform: skewX(-14deg); animation: flipSheen .9s ease-out .25s both; }
+.flipsheen.top { animation-duration: 1.2s; background: linear-gradient(100deg, transparent, rgba(255,255,255,.85) 50%, transparent); }
+@keyframes flipSheen { from { translate: 0 0; opacity: 1; } to { translate: 360% 0; opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .flipsheen { display: none; } .leak { animation-duration: .01s; } }
 .tbeam { position: absolute; left: 24%; right: 24%; top: 20%; height: 18%; transform-origin: 50% 100%; translate: 0 -100%; filter: blur(6px); border-radius: 50% 50% 0 0; pointer-events: none; mix-blend-mode: screen; }
-.dimmer { position: absolute; inset: 0; z-index: 29; pointer-events: none; background: radial-gradient(circle at 50% 50%, rgba(0,0,0,.35), rgba(0,0,0,.88) 75%); }
+.dimmer { position: absolute; inset: 0; z-index: 29; pointer-events: none; background: radial-gradient(circle at 50% 50%, rgba(0,0,0,.35), rgba(0,0,0,.88) 75%);
+  /* fondu en haut et en bas : pas de marque nette au bord de la zone des cartes */
+  -webkit-mask-image: linear-gradient(transparent, #000 12%, #000 88%, transparent); mask-image: linear-gradient(transparent, #000 12%, #000 88%, transparent); }
 
 
 
