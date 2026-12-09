@@ -59,7 +59,7 @@ export function Calendar({ back }: { back: () => void }) {
 
       <div className="calstats">
         <div><b>{stats.count}</b><span>ce mois</span></div>
-        <div><b>{stats.best}</b><span>jours d’affilée</span></div>
+        <div><b>{stats.best}</b><span>jours d’affilée ce mois</span></div>
         <div><b>{streakNow(e, g.day)}</b><span>série en cours</span></div>
         <div><b>{total}</b><span>au total</span></div>
       </div>

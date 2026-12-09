@@ -33,7 +33,6 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   preload("/assets/ui/booster.webp", { as: "image" });
-  preload("/assets/ui/dos-carte.webp", { as: "image" });
   return (
     <html lang="fr">
       <body>

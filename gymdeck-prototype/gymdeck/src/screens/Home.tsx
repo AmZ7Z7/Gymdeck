@@ -119,8 +119,9 @@ export function Home({ go, openPage }: { go: (t: Tab) => void; openPage: OpenPag
               className="btn primary chipbtn"
               onClick={() => {
                 const r = g.claim();
+                if (r && r !== "bonus") { sfx.error(); g.say(r); return; }
                 sfx.coin();
-                g.say(r === "bonus" ? `+${DAILY_LOGIN_GC} GC et un booster offert !` : r ?? `+${DAILY_LOGIN_GC} GC récupérés`);
+                g.say(r === "bonus" ? `+${DAILY_LOGIN_GC} GC et un booster offert !` : `+${DAILY_LOGIN_GC} GC récupérés`);
               }}
             >Récupérer</button>
           </div>

@@ -63,8 +63,9 @@ export function Shop({ openPage, seg }: { openPage: OpenPage; seg?: React.ReactN
           disabled={g.loginDoneToday}
           onClick={() => {
             const r = g.claim();
+            if (r && r !== "bonus") { sfx.error(); g.say(r); return; }
             sfx.coin();
-            g.say(r === "bonus" ? `+${DAILY_LOGIN_GC} GC et un booster offert !` : r ?? `+${DAILY_LOGIN_GC} GC`);
+            g.say(r === "bonus" ? `+${DAILY_LOGIN_GC} GC et un booster offert !` : `+${DAILY_LOGIN_GC} GC`);
           }}
         >Récupérer</button>
         <div style={{ width: "100%" }}><LoginDots done={g.loginDoneToday && cycle === 0 ? LOGIN_CYCLE : cycle} total={LOGIN_CYCLE} /></div>
