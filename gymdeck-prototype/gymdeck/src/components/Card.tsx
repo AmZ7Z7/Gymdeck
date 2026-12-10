@@ -29,8 +29,10 @@ export function Card({ card, count, holo = true, cap = true, hideStats = false, 
   const bandH = (L.statsBottom - L.statsTop) * 144; // en cqw
   const color = RARITY_COLOR[card.rarity as Rarity];
   const top = card.rarity === "UR" || card.rarity === "LR";
-  // haut de l'illustration qui déborde (en % de la hauteur) : le cadre LR porte le logo plus bas, on s'arrête dessous
-  const popTop = card.rarity === "LR" ? 6.5 : 4.5;
+  // UR / LR : le personnage reste dans la zone d'illustration en haut (le cadre LR commence plus bas à droite, sous la rareté)
+  // et dépasse seulement en bas, sur le bord du bandeau du nom (en % de la hauteur de la carte)
+  const popTop = card.rarity === "LR" ? 10 : 8;
+  const popOver = 2.6;
   // UR / LR : le symbole de capacité va en bas à droite, à côté du passif ; sinon à droite du nom
   const capInBand = cap && top && !!card.passive;
   const capByName = cap && !capInBand;
@@ -56,9 +58,8 @@ export function Card({ card, count, holo = true, cap = true, hideStats = false, 
         decoding="async"
         loading={lazy ? "lazy" : undefined}
         style={{
-          // UR / LR : personnage plus grand qui déborde sur le haut du cadre (effet 3D)
-          // (s'arrête sous le logo GymDeck pour qu'il reste lisible)
-          ...(top ? { top: `${popTop}%`, height: `${L.nameTop * 100 - 1.5 - popTop}%` } : { top: "8.5%", height: `${L.nameTop * 100 - 10}%` }),
+          // UR / LR : les pieds du personnage passent devant le bord du bandeau du nom (effet 3D), rien ne dépasse en haut
+          ...(top ? { top: `${popTop}%`, height: `${L.nameTop * 100 + popOver - popTop}%` } : { top: "8.5%", height: `${L.nameTop * 100 - 10}%` }),
           ...(ex.fit ? { transform: `translate(${ex.fit.x ?? 0}%, ${ex.fit.y ?? 0}%) scale(${ex.fit.s ?? 1})` } : {}),
         }}
       />

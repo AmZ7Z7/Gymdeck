@@ -47,8 +47,8 @@
 /* LR : le cadre arc-en-ciel d'origine devient or blanc (l'image n'est pas modifiée, seulement teintée) */
 .fx2 .r-LR > img.frame { filter: grayscale(1) sepia(.5) saturate(1.7) brightness(1.1) contrast(1.06); }
 /* UR : légère aura dorée autour du personnage seulement · LR : liseré blanc et ombre dorée qui le détache du marbre */
-.fx2 .r-UR .art.pop { filter: drop-shadow(0 0 .5cqw rgba(255,232,160,.85)) drop-shadow(0 0 2.2cqw rgba(255,176,32,.5)); }
-.fx2 .r-LR .art.pop { filter: drop-shadow(0 0 .45cqw #fff) drop-shadow(0 0 1.6cqw rgba(255,206,100,.75)) drop-shadow(0 1cqw 1.4cqw rgba(90,64,20,.45)); }
+.fx2 .r-UR .art.pop { filter: drop-shadow(0 0 1cqw rgba(255,226,150,.6)) drop-shadow(0 0 2.6cqw rgba(255,176,32,.45)) drop-shadow(0 .8cqw 1cqw rgba(0,0,0,.45)); }
+.fx2 .r-LR .art.pop { filter: drop-shadow(0 0 1cqw rgba(255,255,255,.55)) drop-shadow(0 0 2cqw rgba(255,206,100,.6)) drop-shadow(0 1cqw 1.4cqw rgba(90,64,20,.45)); }
 /* LR : marbre blanc veiné d'or derrière le personnage, découpé à la forme de la zone d'illustration du cadre LR */
 .fx2 .marble { position: absolute; inset: 0; pointer-events: none; overflow: hidden;
   clip-path: polygon(6.9% 3.8%, 70% 3.8%, 66% 7.2%, 70.5% 11%, 92.9% 11%, 92.9% 60%, 81% 68%, 6.9% 68%);
