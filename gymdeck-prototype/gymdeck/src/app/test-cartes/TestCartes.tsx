@@ -15,7 +15,7 @@ const DEMO: CardData[] = [
   { exerciseSlug: "developpe-incline", rarity: "UR", atq: 1104, def: 966, passive: { type: "ATQ", atqTenths: 36, defTenths: 0 } },
   { exerciseSlug: "leg-extension", rarity: "LR", atq: 1560, def: 1490, passive: { type: "BOTH", atqTenths: 31, defTenths: 29 } },
 ];
-const LABEL: Record<string, string> = { C: "Commune · fond coloré", R: "Rare · fond coloré", SR: "Rare · fond coloré", SSR: "Très rare · lettres métal, reflet", UR: "Haute rareté · or, poussière, rayons", LR: "Rareté maximale · aurore, chrome, arc-en-ciel" };
+const LABEL: Record<string, string> = { C: "Commune · fond coloré", R: "Rare · fond coloré", SR: "Rare · fond coloré", SSR: "Très rare · lettres métal, reflet", UR: "Haute rareté · or, aura autour du personnage, reflet doré", LR: "Rareté maximale · marbre blanc et or, lettres blanches" };
 
 export default function TestCartes() {
   const [run, setRun] = useState(0);

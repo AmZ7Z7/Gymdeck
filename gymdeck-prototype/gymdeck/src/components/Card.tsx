@@ -17,9 +17,6 @@ export function passiveLabel(p: Passive): string {
   return passiveLines(p).join(" · ") + " du deck";
 }
 
-/** Grains de poussière dorée des UR : positions fixes (identiques d'une carte à l'autre, aucun hasard à chaque rendu). */
-const DUST = Array.from({ length: 14 }, (_, k) => ({ x: 6 + ((k * 41) % 86), y: 8 + ((k * 29) % 78), s: 0.9 + ((k * 7) % 5) * 0.35, t: -((k * 0.53) % 6) }));
-
 /**
  * `hideStats` : aperçu (Forge) où ATQ et DEF ne sont pas encore tirées.
  * `lazy` : dans les longues grilles, les images ne se chargent qu'en approchant de l'écran.
@@ -47,19 +44,10 @@ export function Card({ card, count, holo = true, cap = true, hideStats = false, 
       <img className="frame" src={`/assets/frames/${card.rarity}.webp`} alt="" draggable={false} decoding="async" loading={lazy ? "lazy" : undefined} />
       {/* C, R, SR : léger fond coloré fixe derrière le personnage (aucune lumière avant SSR) */}
       {(tier === "mat" || tier === "rare") && <span className="artbg" style={{ height: `${L.nameTop * 100 - 9}%` }} aria-hidden />}
+      {/* LR : marbre blanc veiné d'or derrière le personnage (façon temple grec) ; une ombre douce y passe lentement */}
+      {card.rarity === "LR" && <span className="marble" aria-hidden><i /></span>}
       {/* lumière derrière le personnage, à partir de SSR : elle ne colore pas l'illustration */}
-      {card.rarity === "LR" && <span className="artveil" aria-hidden />}
-      {/* LR : aurore de couleurs qui ondule derrière le personnage */}
-      {card.rarity === "LR" && <span className="aurora" style={{ height: `${L.nameTop * 100 - 9}%` }} aria-hidden><i /><i /><i /></span>}
       {(tier === "metal" || tier === "holo") && <span className={`artlight artlight-${card.rarity}`} aria-hidden />}
-      {/* UR / LR : rayons de lumière derrière le personnage */}
-      {top && <span className={`artrays artrays-${card.rarity}`} style={{ height: `${L.nameTop * 100 - 9}%` }} aria-hidden />}
-      {/* UR : poussière dorée qui flotte derrière le personnage */}
-      {card.rarity === "UR" && (
-        <span className="dust" style={{ height: `${L.nameTop * 100 - 9}%` }} aria-hidden>
-          {DUST.map((d, k) => <i key={k} style={{ left: `${d.x}%`, top: `${d.y}%`, width: `${d.s}cqw`, height: `${d.s}cqw`, animationDelay: `${d.t}s` }} />)}
-        </span>
-      )}
       <img
         className={`art ${top ? "pop" : ""}`}
         src={ex.image}

@@ -172,7 +172,7 @@ export const RARITY_COLOR: Record<Rarity, string> = {
   SR: "#3cc4ff",
   SSR: "#d946ef",
   UR: "#ffb020",
-  LR: "#ff4fa3",
+  LR: "#ffe6a3", // blanc doré (marbre et or)
 };
 
 export const exerciseBySlug = (slug: string): Exercise =>

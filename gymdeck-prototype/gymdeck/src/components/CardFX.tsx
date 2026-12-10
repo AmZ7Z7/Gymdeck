@@ -57,7 +57,8 @@ export function CardFX({ card, tilt = true, className = "" }: { card: CardData; 
       onPointerLeave={leave}
       onPointerUp={leave}
     >
-      {top && <span className="cfx-aura" aria-hidden />}
+      {/* UR : la lueur reste autour du personnage (pas de halo autour de la carte) ; LR : halo blanc et or */}
+      {card.rarity === "LR" && <span className="cfx-aura" aria-hidden />}
       <div className="cfx-in">
         <Card card={card} holo={false} />
         {/* la lumière reste sur le cadre : le masque découpe la forme de la carte, puis retire l'intérieur */}
@@ -68,9 +69,9 @@ export function CardFX({ card, tilt = true, className = "" }: { card: CardData; 
           </span>
         )}
       </div>
-      {top && (
+      {card.rarity === "LR" && (
         <span className="cfx-sparks" aria-hidden>
-          {Array.from({ length: card.rarity === "LR" ? 8 : 4 }, (_, k) => <i key={k} style={{ ["--k" as string]: k * (card.rarity === "LR" ? 1 : 2) }} />)}
+          {Array.from({ length: 8 }, (_, k) => <i key={k} style={{ ["--k" as string]: k }} />)}
         </span>
       )}
     </div>

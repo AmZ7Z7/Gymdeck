@@ -3,12 +3,13 @@
 import { motion } from "framer-motion";
 import { useMemo } from "react";
 
-const hue = (h: number, l = 62) => `hsl(${h} 100% ${l}%)`;
+/** Or et blanc uniquement : une teinte dorée (entre l'ambre et le jaune pâle) choisie à partir d'un nombre, ou du blanc un coup sur trois. */
+const hue = (h: number, l = 62) => (Math.round(h) % 3 === 0 ? `hsl(45 100% ${Math.max(l, 88)}%)` : `hsl(${36 + (h % 14)} 100% ${l}%)`);
 
 /**
- * Cinématique « légendaire » : montée en puissance (la lumière arc-en-ciel est aspirée depuis les bords,
+ * Cinématique « légendaire » : montée en puissance (la lumière dorée est aspirée depuis les bords,
  * des anneaux se resserrent de plus en plus vite autour de la carte qui s'élève) puis explosion
- * (flash, ondes arc-en-ciel, pilier de lumière, éclats, bandeau LÉGENDAIRE).
+ * (flash, ondes dorées, pilier de lumière, éclats, bandeau LÉGENDAIRE en lettres blanches au contour d'or).
  */
 export function LegendaryFX({ phase, cardW }: { phase: "charge" | "boom" | null; cardW: number }) {
   // traits de lumière aspirés depuis les bords : de plus en plus nombreux et rapides
@@ -112,7 +113,7 @@ export function LegendaryFX({ phase, cardW }: { phase: "charge" | "boom" | null;
               {word.map((ch, k) => (
                 <motion.span
                   key={k}
-                  style={{ color: hue((k / word.length) * 330 + 5, 66), textShadow: `0 0 18px ${hue((k / word.length) * 330 + 5)}, 0 3px 0 rgba(0,0,0,.55)` }}
+                  style={{ color: "#fff", WebkitTextStroke: "1.5px #c08a24", paintOrder: "stroke fill", textShadow: "0 0 16px #ffc24a, 0 3px 0 rgba(0,0,0,.55)" }}
                   initial={{ opacity: 0, scale: 3.2, y: -26, filter: "blur(10px)" }}
                   animate={{ opacity: 1, scale: 1, y: 0, filter: "blur(0px)" }}
                   transition={{ type: "spring", stiffness: 420, damping: 17, delay: 0.18 + k * 0.06 }}

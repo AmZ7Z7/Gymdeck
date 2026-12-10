@@ -285,6 +285,48 @@ function Burst({ rarity, size }: { rarity: Rarity; size: number }) {
   );
 }
 
+/**
+ * Révélation d'une UR ou d'une LR : un éclair doré tombe du haut de l'écran sur la carte (il clignote comme un vrai éclair),
+ * puis une explosion de lumière blanche et dorée envahit tout l'écran et retombe. Uniquement or et blanc.
+ * Les bords sont toujours flous ou hors de l'écran : aucun rectangle visible.
+ */
+const BOLT = "M53 0 L47 22 L56 30 L44 52 L54 60 L46 80 L51 100";
+const FORK = "M47 22 L36 34 M44 52 L60 66";
+function GoldStrike({ big }: { big: boolean }) {
+  return (
+    <div className="strike" aria-hidden>
+      <motion.svg
+        className="bolt"
+        viewBox="0 0 100 100"
+        preserveAspectRatio="none"
+        initial={{ opacity: 0 }}
+        animate={{ opacity: [0, 1, 0.2, 1, 0.6, 0] }}
+        transition={{ duration: big ? 0.6 : 0.45, times: [0, 0.1, 0.25, 0.4, 0.7, 1] }}
+      >
+        <path className="glow" d={BOLT} />
+        <path className="glow thin" d={FORK} />
+        <path className="core" d={BOLT} />
+        <path className="core thin" d={FORK} />
+      </motion.svg>
+      <motion.i
+        className="boom"
+        initial={{ scale: 0.04, opacity: 0 }}
+        animate={{ scale: [0.04, 0.5, 1], opacity: [0, 1, 0] }}
+        transition={{ duration: big ? 1.6 : 1.1, delay: 0.16, times: [0, 0.3, 1], ease: "easeOut" }}
+      />
+      {[0, 1].map((k) => (
+        <motion.i
+          key={k}
+          className={`wave ${k ? "white" : ""}`}
+          initial={{ scale: 0.15, opacity: 0 }}
+          animate={{ scale: big ? 3.4 : 2.6, opacity: [0, 1, 0] }}
+          transition={{ duration: big ? 1.2 : 0.9, delay: 0.2 + k * 0.12, ease: "easeOut" }}
+        />
+      ))}
+    </div>
+  );
+}
+
 /** Fissures lumineuses qui s'ouvrent sur le dos d'une carte légendaire, pendant le suspense. */
 const CRACKS = [
   "M50 8 L46 24 L54 34 L44 52 L52 66 L47 82 L51 96",
@@ -535,7 +577,8 @@ function Cards({ go, dealt }: { go: (t: Tab) => void; dealt: boolean }) {
   const curShown = !!shown[idx];
   const curTop = !!cur && isTop(cur.rarity);
 
-  const hint = charging !== null
+  const hint = legend === "boom" ? "" // le mot LÉGENDAIRE prend la place du texte d'aide
+    : charging !== null
     ? (cards[charging]?.rarity === "LR" ? "Quelque chose arrive…" : "Attention…")
     : !curShown
       ? "La carte se retourne…"
@@ -612,11 +655,11 @@ function Cards({ go, dealt }: { go: (t: Tab) => void; dealt: boolean }) {
             >
               {/* halo de rareté */}
               <motion.span
-                className={`aura ${c.rarity === "LR" ? "rainbow" : ""}`}
+                className={`aura ${c.rarity === "LR" ? "lr" : ""}`}
                 style={{ background: color }}
                 animate={{
                   opacity: charging === i ? [0.2, 0.95, 0.4, 1]
-                    : isShown ? (top ? [0.45, 0.85, 0.45] : 0.35) : 0,
+                    : isShown ? (c.rarity === "LR" ? [0.45, 0.85, 0.45] : c.rarity === "UR" ? [0.2, 0.38, 0.2] : 0.35) : 0,
                   scale: charging === i ? [1, 1.25, 1.1, 1.35] : 1,
                 }}
                 transition={
@@ -625,15 +668,6 @@ function Cards({ go, dealt }: { go: (t: Tab) => void; dealt: boolean }) {
                       : { duration: 0.5 }
                 }
               />
-              {isCur && isShown && top && (
-                <motion.span
-                  className={`rays ${c.rarity === "LR" ? "rainbow" : ""}`}
-                  style={{ ["--rc" as string]: color }}
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 0.55, rotate: 360 }}
-                  transition={{ opacity: { duration: 0.8 }, rotate: { duration: 16, repeat: Infinity, ease: "linear" } }}
-                />
-              )}
 
               <motion.div
                 className="shake"
@@ -690,17 +724,8 @@ function Cards({ go, dealt }: { go: (t: Tab) => void; dealt: boolean }) {
         {/* cinématique de la carte légendaire */}
         <LegendaryFX phase={legend} cardW={cardW} />
 
-        {/* flash de couleur plein écran pour les UR / LR */}
-        {fx && isTop(cards[fx.i]!.rarity) && (
-          <motion.div
-            key={fx.key}
-            className="colorflash"
-            style={{ background: `radial-gradient(circle at 50% 50%, ${RARITY_COLOR[cards[fx.i]!.rarity]}, transparent 70%)` }}
-            initial={{ opacity: 0.9 }}
-            animate={{ opacity: 0 }}
-            transition={{ duration: 0.9 }}
-          />
-        )}
+        {/* UR / LR : éclair doré qui frappe la carte, puis explosion de lumière or et blanc sur tout l'écran */}
+        {fx && isTop(cards[fx.i]!.rarity) && <GoldStrike key={fx.key} big={cards[fx.i]!.rarity === "LR"} />}
       </motion.div>
 
       <div className="rarityline">
