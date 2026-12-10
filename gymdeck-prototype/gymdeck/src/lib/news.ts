@@ -6,6 +6,18 @@ export interface NewsEntry { id: string; date: string; title: string; items: str
 
 export const NEWS: NewsEntry[] = [
   {
+    id: "2026-12-or-et-marbre",
+    date: "décembre 2026",
+    title: "Ouverture repensée, UR et LR en or",
+    items: [
+      "Nouvelle ouverture : glisse ton doigt le long de la barre orange, le haut du paquet se déchire et tes cartes en sortent.",
+      "Les UR et les LR arrivent avec un éclair doré et une explosion de lumière sur tout l’écran.",
+      "Les LR passent au marbre blanc et à l’or, avec des lettres blanches au contour doré.",
+      "Les UR gardent leur or, avec une aura autour du personnage et un reflet qui passe sur le cadre.",
+      "Tous les bruitages ont été refaits : aluminium qui se déchire, cartes, pièces, grondement avant une grande carte.",
+    ],
+  },
+  {
     id: "2026-12-ouverture",
     date: "décembre 2026",
     title: "Des ouvertures plus spectaculaires",
