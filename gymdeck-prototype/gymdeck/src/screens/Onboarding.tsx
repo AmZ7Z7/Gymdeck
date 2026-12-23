@@ -34,9 +34,9 @@ const SHOTS = [
 export function Onboarding() {
   const g = useGame();
   const cloud = g.cloudEnabled;
-  const [mode, setMode] = useState<"create" | "login">("create");
+  const [mode, setMode] = useState<"create" | "login">(g.reconnect ? "login" : "create");
   const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
+  const [email, setEmail] = useState(g.reconnect?.email ?? "");
   const [pw, setPw] = useState("");
   const [err, setErr] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
@@ -46,7 +46,8 @@ export function Onboarding() {
   const authRef = useRef<HTMLDivElement>(null);
   // retour du booster invité : on descend directement au formulaire ; lien « Créer un vrai compte » de la démo : pareil
   useEffect(() => {
-    if (g.guestCards > 0) ctaRef.current?.scrollIntoView({ block: "start" });
+    if (g.reconnect) authRef.current?.scrollIntoView({ block: "start" });
+    else if (g.guestCards > 0) ctaRef.current?.scrollIntoView({ block: "start" });
     else if (window.location.hash === `#${SIGNUP_HASH}`) authRef.current?.scrollIntoView({ block: "start" });
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -109,7 +110,7 @@ export function Onboarding() {
         <div><b>3</b> Compose ton deck de 5 exercices</div>
       </div>
 
-      {create && !g.guestUsed && (
+      {create && !g.guestUsed && !g.reconnect && (
         <button className="btn ghost small" onClick={g.openGuestBooster}>Ouvre un booster gratuit sans compte</button>
       )}
       {create && g.guestCards > 0 && (
@@ -117,6 +118,9 @@ export function Onboarding() {
       )}
 
       <div ref={authRef} className="obauth-anchor" />
+      {g.reconnect && (
+        <p className="guestcta" role="status">Ta session a expiré. Reconnecte-toi : ta partie est gardée sur ce téléphone.</p>
+      )}
       {cloud && (
         <div className="seg" style={{ marginBottom: 12 }}>
           <button className={create ? "on" : ""} onClick={() => { setMode("create"); setErr(null); }}>Créer un compte</button>

@@ -36,6 +36,8 @@ export function Profile({ openPage }: { openPage: OpenPage }) {
   const [tuto, setTuto] = useState(false);
   const [news, setNews] = useState(false);
   const [out, setOut] = useState(false);
+  const [outBusy, setOutBusy] = useState(false);
+  const [unsent, setUnsent] = useState(false);
   const [notif, setNotif] = useState(false);
   const [install, setInstall] = useState(false);
   const [del, setDel] = useState(false);
@@ -178,11 +180,19 @@ export function Profile({ openPage }: { openPage: OpenPage }) {
       {install && <InstallTip auto={false} onClose={() => setInstall(false)} />}
       {notif && <NotifSheet onClose={() => setNotif(false)} openReminder={() => { setNotif(false); setRem(true); }} />}
       {out && (
-        <Sheet onClose={() => setOut(false)} label="Se déconnecter">
-          <div className="sheet-title">Se déconnecter ?</div>
-          <p>{g.account?.cloud ? "Ta partie est sauvegardée en ligne : tu la retrouveras en te reconnectant." : "Mode test : ta partie n’est pas sauvegardée en ligne, elle sera effacée de ce téléphone."}</p>
-          <button className="btn primary" onClick={() => { void g.signOut(); setOut(false); }}>Oui, me déconnecter</button>
-          <button className="btn ghost small" onClick={() => setOut(false)}>Annuler</button>
+        <Sheet onClose={() => { if (!outBusy) { setOut(false); setUnsent(false); } }} label="Se déconnecter">
+          <div className="sheet-title">{unsent ? "Partie pas encore envoyée" : "Se déconnecter ?"}</div>
+          <p>{unsent
+            ? "Tes derniers progrès n’ont pas pu être envoyés en ligne. Si tu te déconnectes maintenant, ils restent gardés sur ce téléphone : reconnecte-toi ici, avec le même compte, pour les retrouver. Sur un autre appareil, tu ne les verras pas."
+            : g.account?.cloud ? "Ta partie est sauvegardée en ligne : tu la retrouveras en te reconnectant." : "Mode test : ta partie n’est pas sauvegardée en ligne, elle sera effacée de ce téléphone."}</p>
+          <button className="btn primary" disabled={outBusy} onClick={async () => {
+            setOutBusy(true);
+            const r = await g.signOut(unsent);
+            setOutBusy(false);
+            if (r === "unsent") { setUnsent(true); return; }
+            setOut(false); setUnsent(false);
+          }}>{outBusy ? "Envoi de ta partie…" : unsent ? "Me déconnecter quand même" : "Oui, me déconnecter"}</button>
+          <button className="btn ghost small" disabled={outBusy} onClick={() => { setOut(false); setUnsent(false); }}>{unsent ? "Rester connecté" : "Annuler"}</button>
         </Sheet>
       )}
       {del && (

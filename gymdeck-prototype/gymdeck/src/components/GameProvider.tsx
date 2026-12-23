@@ -22,9 +22,10 @@ import {
   type Consigne, type DuelRecord, type Fight, type Opponent,
 } from "@/lib/duel";
 import {
-  cloudDeleteAccount, cloudEnabled, cloudLoad, cloudResetPassword, cloudSave, cloudSession, cloudSignIn, cloudSignOut, cloudSignUp, cloudStamp,
+  cloudDeleteAccount, cloudEnabled, cloudLoad, cloudResetPassword, cloudSave, cloudSession, cloudSignIn, cloudSignOut, cloudSignUp, cloudStamp, OFFLINE_MSG, type CloudUser,
 } from "@/lib/cloud";
-import { changedElsewhere, startupChoice, type SyncInfo } from "@/lib/sync";
+import { afterChange, changedElsewhere, isOwnSave, recoverLostAccount, resolveCopies, type SyncInfo } from "@/lib/sync";
+import { dropKept, keepAside, readKept } from "@/lib/kept";
 import { disablePush } from "@/lib/push";
 import { addGuestCards, loadGuest, saveGuest } from "@/lib/guest";
 import { DEMO_MAX_AGE_MS, DEMO_STORAGE_KEY, demoState, isDemoPath } from "@/lib/demo";
@@ -42,6 +43,9 @@ const OTHER_DEVICE_MSG = "Ta partie a été mise à jour depuis un autre apparei
 
 /** Compte connecté : « local » = mode test sans serveur ; « cloud » = Supabase. */
 export interface Account { email: string; cloud: boolean; userId?: string; /** Mode démo (adresse /demo) : rien n'est envoyé en ligne. */ demo?: boolean }
+
+/** Deux parties différentes pour le même compte : c'est au joueur de choisir. `updatedAt` : date de la copie en ligne. */
+export interface CopyChoice { userId: string; remote: PlayerState; updatedAt: string; localAt: number }
 
 /** Session d'ouverture : survit à la fermeture / au rechargement de la page. */
 export interface OpeningSession {
@@ -106,7 +110,13 @@ interface Game {
   signIn: (email: string, password: string) => Promise<string | null>;
   resetPassword: (email: string) => Promise<string | null>;
   localStart: (email: string, name: string) => string | null;
-  signOut: () => Promise<void>;
+  /** Se déconnecter. « unsent » : une partie pas encore envoyée, rien n'a été fait (rappeler avec `force` pour confirmer). */
+  signOut: (force?: boolean) => Promise<"unsent" | null>;
+  /** Deux parties à départager (null le reste du temps). */
+  copyChoice: CopyChoice | null;
+  chooseCopy: (keep: "local" | "cloud") => void;
+  /** Session terminée par le serveur : e-mail du compte à reconnecter (la partie est gardée sur le téléphone). */
+  reconnect: { email: string } | null;
   /** Supprime définitivement le compte (en ligne) ou la partie (mode test). Renvoie un message d'erreur ou null. */
   deleteAccount: () => Promise<string | null>;
   claimMission: (scope: "daily" | "weekly", id: string) => number | string;
@@ -220,12 +230,21 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
   // Sauvegarde en ligne (compte connecté seulement) : voir src/lib/sync.ts.
   const sync = useRef<SyncInfo | null>(null);
   const rev = useRef(0); // compte les changements, pour savoir si d'autres ont eu lieu pendant un envoi
-  const pushing = useRef(false);
+  const pushing = useRef<Promise<void> | null>(null);
   const pushAgain = useRef(false);
   const pushRef = useRef<() => Promise<void>>(async () => {});
   const setSync = (s: SyncInfo | null) => { sync.current = s; saveSync(s); };
+  /** Vrai quand le serveur a confirmé la session et que les deux copies ont été comparées. */
+  const verified = useRef(false);
+  const verifying = useRef(false);
+  const verifyRef = useRef<() => Promise<void>>(async () => {});
+  const [copyChoice, setCopyChoice] = useState<CopyChoice | null>(null);
+  const choiceRef = useRef<CopyChoice | null>(null);
+  const setChoice = (c: CopyChoice | null) => { choiceRef.current = c; setCopyChoice(c); };
+  const [reconnect, setReconnect] = useState<{ email: string } | null>(null);
 
-  const commit = useCallback((next: Persisted) => {
+  /** `auto` : changement que le joueur n'a pas fait lui-même (Marché qui avance, minuit). */
+  const commit = useCallback((next: Persisted, auto = false) => {
     live.current = next;
     save(next); // écrit AVANT toute animation : le tirage ne peut pas être relancé
     setPlayer(next.player);
@@ -234,7 +253,7 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
     const s = sync.current;
     if (s) {
       rev.current++;
-      setSync({ ...s, dirty: true, savedAt: Date.now() });
+      setSync(afterChange(s, auto, Date.now()));
       if (syncTimer.current) clearTimeout(syncTimer.current);
       syncTimer.current = setTimeout(() => { void pushRef.current(); }, 2000);
     }
@@ -281,16 +300,16 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
     if (demo) acc = { email: "", cloud: false, demo: true };
     else try { const raw = localStorage.getItem(ACCOUNT_KEY); acc = raw ? (JSON.parse(raw) as Account) : null; } catch { /* ignoré */ }
     if (!acc && initial.player.name) acc = { email: "", cloud: false };
-    sync.current = acc?.cloud ? loadSync() : null;
-    if (acc?.cloud) {
-      void cloudSession().then((u) => {
-        if (!u) { saveAccount(null); return; }
-        saveAccount({ email: u.email, cloud: true, userId: u.id });
-        void reconcile(u.id);
-      });
+    const track0 = demo || !cloudEnabled ? null : loadSync();
+    if (track0 && !acc?.cloud) {
+      // ancien bug : ouvrir GymDeck sans réseau effaçait le compte du téléphone. On le remet, avec tout ce qui a été joué depuis.
+      acc = { email: "", cloud: true, userId: track0.userId };
+      saveSync(recoverLostAccount(track0));
     }
+    sync.current = acc?.cloud ? loadSync() ?? (acc.userId ? { userId: acc.userId, base: null, dirty: false, played: false, savedAt: Date.now() } : null) : null;
     accountRef.current = acc;
     setAccount(acc);
+    if (acc?.cloud) void verifyRef.current();
     const gr = loadGuest();
     setGuest({ used: !!gr, cards: gr?.cards.length ?? 0 });
     setReady(true);
@@ -303,7 +322,7 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
       const p = live.current.player;
       const n0 = normalizeState(p, secureRng, parisDay(clock()));
       const n = runDefenses(n0, secureRng, parisDay(clock()), clock().getTime()).state;
-      if (n !== p) commit({ ...live.current, player: n });
+      if (n !== p) commit({ ...live.current, player: n }, true);
     }, 60000);
     return () => clearInterval(t);
   }, [ready, commit]);
@@ -315,7 +334,7 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
     if (!r.changed) return;
     let st = r.state;
     for (const ev of r.events) if (ev.kind === "won" || ev.kind === "sold") st = trk(st, ev.kind);
-    commit({ ...live.current, player: st });
+    commit({ ...live.current, player: st }, true);
     if (r.events.some((e) => e.kind === "sold")) sfx.coin();
     else if (r.events.some((e) => e.kind === "won")) sfx.good();
     if (r.events.length === 1) say(r.events[0]!.message);
@@ -335,70 +354,146 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
     toastTimer.current = setTimeout(() => setToast(null), 2600);
   }, []);
 
+  /**
+   * Compare la copie du téléphone et celle en ligne, et garde la bonne (voir src/lib/sync.ts).
+   * Renvoie vrai si la copie du téléphone doit être envoyée. `sure` : le serveur vient de confirmer la session.
+   */
+  const settle = useCallback(async (userId: string, sure = false): Promise<boolean> => {
+    const stamp = await cloudStamp(userId);
+    const known = sync.current?.userId === userId;
+    if (stamp === undefined) { verified.current = false; return false; } // serveur injoignable : on revérifiera
+    // copie en ligne « disparue » : c'est aussi ce que répond le serveur à une session finie. On vérifie la session d'abord.
+    if (stamp === null && known && sync.current?.base && !sure) { verified.current = false; return false; }
+    const verdict = resolveCopies(known ? sync.current : null, userId, stamp);
+    if (verdict === "local") {
+      const cur = known ? sync.current : null;
+      setSync({
+        userId, base: stamp, savedAt: cur?.savedAt ?? Date.now(), played: cur?.played,
+        dirty: cur ? cur.dirty || (cur.base !== stamp && !isOwnSave(cur, stamp)) : true,
+      });
+      return true;
+    }
+    const remote = await cloudLoad(userId);
+    if (!remote) { verified.current = false; return false; }
+    const cur = sync.current;
+    if (cur && cur.userId !== userId) return false; // changement de compte entre-temps
+    // le joueur a pu jouer pendant le chargement : on regarde de nouveau avant de remplacer sa partie
+    if (cur && resolveCopies(cur, userId, remote.updatedAt) === "ask") {
+      setChoice({ userId, remote: normalizeState(remote.state, secureRng, parisDay(new Date())), updatedAt: remote.updatedAt, localAt: cur.savedAt });
+      return false;
+    }
+    adopt(remote.state, remote.updatedAt, userId);
+    if (known) say(OTHER_DEVICE_MSG);
+    return false;
+  }, [adopt, say]);
+
   /** Envoie la partie en ligne, sans jamais écraser ce qu'un autre appareil a enregistré entre-temps. */
-  const push = useCallback(async () => {
-    const s = sync.current;
-    if (!s || !s.dirty) return;
-    if (pushing.current) { pushAgain.current = true; return; }
-    pushing.current = true;
-    try {
+  const push = useCallback((): Promise<void> => {
+    if (pushing.current) { pushAgain.current = true; return pushing.current; }
+    const sendOnce = async () => {
+      const s = sync.current;
+      if (!s || !s.dirty || choiceRef.current) return;
       const startRev = rev.current;
-      const r = await cloudSave(s.userId, live.current.player, s.base);
+      // même date tant que la réponse n'est pas arrivée : si le réseau coupe au milieu, on reconnaîtra notre envoi
+      const stamp = s.sent ?? new Date().toISOString();
+      if (!s.sent) setSync({ ...s, sent: stamp });
+      const r = await cloudSave(s.userId, live.current.player, s.base, stamp);
       const cur = sync.current;
       if (!cur || cur.userId !== s.userId) return; // déconnecté entre-temps
-      if (r.ok) setSync({ ...cur, base: r.updatedAt, dirty: rev.current !== startRev });
-      else if (r.conflict) {
-        // un autre appareil a enregistré : on reprend sa copie au lieu de l'écraser
-        const remote = await cloudLoad(s.userId);
-        if (remote && sync.current?.userId === s.userId) { adopt(remote.state, remote.updatedAt, s.userId); say(OTHER_DEVICE_MSG); }
-      }
-      // échec réseau : la partie reste à envoyer, on réessaiera
-    } finally {
-      pushing.current = false;
-      if (pushAgain.current) { pushAgain.current = false; void pushRef.current(); }
-    }
-  }, [adopt, say]);
+      if (r.ok) {
+        const again = rev.current !== startRev;
+        setSync({ ...cur, base: r.updatedAt, dirty: again, played: again ? cur.played : false, sent: undefined });
+      } else if (r.conflict) {
+        if (await settle(s.userId) && sync.current?.base !== s.base) pushAgain.current = true;
+      } else verified.current = false; // la partie reste à envoyer : session et copies seront revérifiées
+    };
+    const run = async () => { do { pushAgain.current = false; await sendOnce(); } while (pushAgain.current); };
+    pushing.current = run().finally(() => { pushing.current = null; });
+    return pushing.current;
+  }, [settle]);
   pushRef.current = push;
+
+  /** Met de côté la partie non envoyée d'un autre compte : elle reviendra quand il se reconnectera sur ce téléphone. */
+  const setAside = () => {
+    const s = sync.current;
+    if (s?.dirty) keepAside({ player: live.current.player, sync: s });
+  };
+
+  /**
+   * Entre dans un compte reconnu par le serveur et retrouve sa partie.
+   * Renvoie faux, sans rien changer, si la partie en ligne n'a pas pu être lue.
+   */
+  const enter = async (u: CloudUser, fallbackName?: string): Promise<boolean> => {
+    const account: Account = { email: u.email, cloud: true, userId: u.id };
+    const open = () => { setReconnect(null); setChoice(null); verified.current = true; saveAccount(account); };
+    const mine = sync.current?.userId === u.id;
+    const kept = mine ? null : readKept(u.id);
+    if (!mine && !kept) {
+      const saved = await cloudLoad(u.id);
+      if (saved === undefined) return false;
+      setAside();
+      open();
+      if (saved) { adopt(saved.state, saved.updatedAt, u.id); return true; }
+      // première connexion d'un compte tout juste créé (après la confirmation par e-mail) : les cartes invitées le rejoignent
+      const base = withGuestCards(normalizeState({ ...createAccount(), name: u.name ?? fallbackName }, secureRng, parisDay(new Date())));
+      setSync({ userId: u.id, base: null, dirty: false, savedAt: Date.now() });
+      commit({ player: base, opening: null });
+      void push();
+      return true;
+    }
+    if (kept) {
+      setAside();
+      setSync(null);
+      commit({ player: normalizeState(kept.player, secureRng, parisDay(new Date())), opening: null });
+      setSync(kept.sync);
+      dropKept(u.id);
+    }
+    open();
+    if (await settle(u.id, true)) await push();
+    return true;
+  };
+
+  /** Demande au serveur si la session est toujours valable, puis compare les copies. Sans réponse, on ne touche à rien. */
+  const verify = async () => {
+    const acc = accountRef.current;
+    if (!acc?.cloud || verifying.current) return;
+    verifying.current = true;
+    try {
+      const s = await cloudSession();
+      if (accountRef.current !== acc) return; // déconnecté entre-temps
+      if (s.status === "ok") await enter(s.user);
+      else if (s.status === "ended") {
+        // session terminée : il faut se reconnecter, mais la partie et son suivi restent sur le téléphone
+        accountRef.current = null;
+        setAccount(null);
+        setReconnect({ email: acc.email });
+      }
+    } finally { verifying.current = false; }
+  };
+  verifyRef.current = verify;
 
   /** Vérifie si un autre appareil a enregistré la partie, et la récupère le cas échéant. */
   const pull = useCallback(async () => {
+    if (choiceRef.current) return;
+    if (!verified.current) { await verifyRef.current(); return; }
     const s = sync.current;
     if (!s || pushing.current) return;
     if (s.dirty) { await push(); return; } // l'envoi détecte lui-même un enregistrement venu d'ailleurs
     const stamp = await cloudStamp(s.userId);
-    if (!changedElsewhere(s, stamp)) return;
-    const remote = await cloudLoad(s.userId);
-    const cur = sync.current;
-    // si le joueur a joué pendant la vérification, c'est le prochain envoi qui tranchera
-    if (remote && cur && cur.userId === s.userId && !cur.dirty) { adopt(remote.state, remote.updatedAt, s.userId); say(OTHER_DEVICE_MSG); }
-  }, [adopt, push, say]);
-
-  /** Au démarrage (ou à la reconnexion) : garde la copie la plus récente entre le téléphone et le compte en ligne. */
-  const reconcile = useCallback(async (userId: string) => {
-    const stamp = await cloudStamp(userId);
-    const prev = sync.current?.userId === userId ? sync.current : null;
-    if (stamp === undefined) {
-      // serveur injoignable : on garde la copie du téléphone et on vérifiera plus tard
-      if (!prev) setSync({ userId, base: null, dirty: false, savedAt: Date.now() });
-      return;
-    }
-    if (startupChoice(prev, userId, stamp) === "cloud") {
-      const remote = await cloudLoad(userId);
-      if (remote) { adopt(remote.state, remote.updatedAt, userId); if (prev) say(OTHER_DEVICE_MSG); }
-      return;
-    }
-    // la copie du téléphone est la plus récente : elle remplacera celle en ligne
-    setSync({ userId, base: stamp, dirty: prev ? prev.dirty || prev.base !== stamp : true, savedAt: prev?.savedAt ?? Date.now() });
-    await push();
-  }, [adopt, push, say]);
+    if (stamp === undefined) { verified.current = false; return; }
+    if (!changedElsewhere(s, stamp) || sync.current?.userId !== s.userId || pushing.current) return;
+    if (await settle(s.userId)) await push();
+  }, [push, settle]);
 
   // compte en ligne : vérification toutes les 20 s et à chaque retour sur l'appli
   useEffect(() => {
     if (!ready || !account?.cloud) return;
     const onShow = () => { if (document.visibilityState === "visible") void pull(); };
     const t = setInterval(() => void pull(), 20000);
+    const onOnline = () => void pull();
     document.addEventListener("visibilitychange", onShow);
-    return () => { clearInterval(t); document.removeEventListener("visibilitychange", onShow); };
+    window.addEventListener("online", onOnline);
+    return () => { clearInterval(t); document.removeEventListener("visibilitychange", onShow); window.removeEventListener("online", onOnline); };
   }, [ready, account?.cloud, pull]);
 
   const today = parisDay(new Date(Date.now() + (player.extra?.dayShift ?? 0) * 86_400_000));
@@ -692,6 +787,10 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
       const r = await cloudSignUp(email.trim(), password, name.trim());
       if (!r.ok) return r.error;
       if (r.needsConfirm || !r.user) return "confirm";
+      setAside(); // partie non envoyée d'un autre compte : gardée
+      setReconnect(null);
+      setChoice(null);
+      verified.current = true;
       saveAccount({ email: r.user.email, cloud: true, userId: r.user.id });
       const fresh = withGuestCards(normalizeState({ ...createAccount(), name: nm.state.name }, secureRng, parisDay(new Date())));
       setSync({ userId: r.user.id, base: null, dirty: false, savedAt: Date.now() });
@@ -703,20 +802,8 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
     signIn: async (email, password) => {
       const r = await cloudSignIn(email.trim(), password);
       if (!r.ok || !r.user) return r.ok ? "Connexion impossible." : r.error;
-      const uid = r.user.id;
-      saveAccount({ email: r.user.email, cloud: true, userId: uid });
-      // même compte que la partie du téléphone (session expirée, par exemple) : on garde la copie la plus récente
-      if (sync.current?.userId === uid) { await reconcile(uid); return null; }
-      const saved = await cloudLoad(uid);
-      if (saved) adopt(saved.state, saved.updatedAt, uid);
-      else {
-        // première connexion d'un compte tout juste créé (après la confirmation par e-mail) : les cartes invitées le rejoignent
-        const base = withGuestCards(normalizeState({ ...createAccount(), name: r.user.name ?? email.split("@")[0] }, secureRng, parisDay(new Date())));
-        setSync({ userId: uid, base: null, dirty: false, savedAt: Date.now() });
-        commit({ player: base, opening: null });
-        void push();
-      }
-      return null;
+      if (await enter(r.user, email.split("@")[0])) return null;
+      return OFFLINE_MSG;
     },
 
     resetPassword: (email) => cloudResetPassword(email.trim()),
@@ -731,15 +818,40 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
       return null;
     },
 
-    signOut: async () => {
+    signOut: async (force = false) => {
       const acc = accountRef.current;
       // démo : pas de compte à déconnecter, on quitte simplement la démo
-      if (acc?.demo) { window.location.assign("/"); return; }
-      if (acc?.cloud) { await push(); await disablePush(); await cloudSignOut(); }
+      if (acc?.demo) { window.location.assign("/"); return null; }
+      if (acc?.cloud) {
+        await push();
+        if (sync.current?.dirty) await push(); // changement pendant l'envoi
+        if (choiceRef.current) return null; // deux parties à départager d'abord
+        if (sync.current?.dirty && !force) return "unsent";
+        setAside();
+        await disablePush();
+        await cloudSignOut();
+      }
+      if (syncTimer.current) clearTimeout(syncTimer.current);
       setSync(null);
+      verified.current = false;
       saveAccount(null);
       commit({ player: normalizeState(createAccount(), secureRng, parisDay(new Date())), opening: null });
+      return null;
     },
+
+    copyChoice,
+    chooseCopy: (keep) => {
+      const c = choiceRef.current;
+      const s = sync.current;
+      if (!c) return;
+      setChoice(null);
+      if (keep === "cloud") { adopt(c.remote, c.updatedAt, c.userId); return; }
+      if (s?.userId !== c.userId) return;
+      // la partie du téléphone remplacera celle en ligne (sauf si elle a encore changé : la question reviendra)
+      setSync({ ...s, base: c.updatedAt, dirty: true, played: true, sent: undefined });
+      void push();
+    },
+    reconnect,
 
     deleteAccount: async () => {
       const acc = accountRef.current;
@@ -751,6 +863,7 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
       if (acc?.cloud) {
         const err = await cloudDeleteAccount();
         if (err) { setSync(s); return err; }
+        if (acc.userId) dropKept(acc.userId);
       }
       saveAccount(null);
       commit({ player: normalizeState(createAccount(), secureRng, parisDay(new Date())), opening: null });
@@ -895,7 +1008,7 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
       addGc: (n) => commit({ ...live.current, player: { ...live.current.player, gc: live.current.player.gc + n } }),
       reset: () => commit({ player: normalizeState({ ...createAccount(), name: live.current.player.name }, secureRng, parisDay(new Date())), opening: null }),
     },
-  }), [ready, player, opening, toast, today, account, guest, say, commit, runSync, saveAccount, adopt, push, reconcile]);
+  }), [ready, player, opening, toast, today, account, guest, say, commit, runSync, saveAccount, adopt, push, settle, copyChoice, reconnect]);
 
   return <Ctx.Provider value={game}>{children}</Ctx.Provider>;
 }

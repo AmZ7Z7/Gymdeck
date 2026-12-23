@@ -24,6 +24,7 @@ import { Season } from "@/screens/Season";
 import { applyTheme } from "@/lib/theme";
 import { sfx, unlockAudio } from "@/lib/sound";
 import { TestPanel } from "@/components/TestPanel";
+import { CopyChoiceSheet } from "@/components/CopyChoiceSheet";
 import { InstallTip } from "@/components/InstallTip";
 import { Card } from "@/components/Card";
 import { useMedia, useOnline } from "@/components/Bits";
@@ -203,6 +204,7 @@ function Shell() {
           {g.extra.tutorialDone && !g.demo && <InstallTip />}
         </>
       )}
+      <CopyChoiceSheet />
       {!online && (
         <div className="offline" role="status">Hors connexion · {g.account?.cloud ? "ta partie sera envoyée au retour du réseau" : "ta partie reste sur ce téléphone"}</div>
       )}

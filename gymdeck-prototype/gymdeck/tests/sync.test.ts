@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { changedElsewhere, startupChoice, type SyncInfo } from "../src/lib/sync";
+import { afterChange, changedElsewhere, hasUnsentPlay, isOwnSave, recoverLostAccount, resolveCopies, startupChoice, type SyncInfo } from "../src/lib/sync";
 
 const T1 = "2026-10-21T10:00:00.000+00:00";
 const T2 = "2026-10-21T12:00:00.000+00:00";
@@ -134,5 +134,45 @@ describe("deux appareils sur le même compte", () => {
     phone.push();
     expect(srv.load()!.state.cards).toEqual(["Squat C", "Rameur LR"]);
     expect(phone.cards).toEqual(["Squat C", "Rameur LR"]);
+  });
+});
+
+describe("coupure de réseau : ne rien écraser en silence", () => {
+  it("le joueur a joué ici et un autre appareil a enregistré : on lui demande", () => {
+    expect(resolveCopies(info({ dirty: true, played: true }), "u1", T2)).toBe("ask");
+    // ancienne sauvegarde, sans l'information : dans le doute, on demande
+    expect(resolveCopies(info({ dirty: true }), "u1", T2)).toBe("ask");
+    expect(resolveCopies(info({ base: null, dirty: true, played: true }), "u1", T2)).toBe("ask");
+  });
+
+  it("seul le Marché a avancé ici : la partie de l'autre appareil est reprise sans question", () => {
+    expect(resolveCopies(info({ dirty: true, played: false, savedAt: Date.parse(T2) + 1 }), "u1", T2)).toBe("cloud");
+  });
+
+  it("personne d'autre n'a enregistré : la partie jouée hors ligne est envoyée", () => {
+    expect(resolveCopies(info({ dirty: true, played: true }), "u1", T1)).toBe("local");
+    expect(resolveCopies(info({ dirty: true, played: true }), "u1", null)).toBe("local");
+  });
+
+  it("un envoi arrivé mais dont la réponse s'est perdue n'est pas pris pour un autre appareil", () => {
+    const s = info({ dirty: true, played: true, sent: "2026-10-21T12:00:00.000Z" }); // même instant que T2, autre écriture
+    expect(isOwnSave(s, T2)).toBe(true);
+    expect(resolveCopies(s, "u1", T2)).toBe("local");
+  });
+
+  it("un changement automatique ne compte pas comme une partie jouée, mais n'efface pas l'information", () => {
+    const auto = afterChange(info(), true, 5);
+    expect(auto).toMatchObject({ dirty: true, played: false });
+    expect(hasUnsentPlay(auto)).toBe(false);
+    const played = afterChange(auto, false, 6);
+    expect(hasUnsentPlay(played)).toBe(true);
+    expect(hasUnsentPlay(afterChange(played, true, 7))).toBe(true);
+    expect(hasUnsentPlay(afterChange(info({ dirty: true }), true, 8))).toBe(true);
+  });
+
+  it("joueur déjà touché par le bug : sa partie locale est envoyée, ou il choisit si le doute existe", () => {
+    const s = recoverLostAccount(info({ dirty: false }));
+    expect(resolveCopies(s, "u1", T1)).toBe("local");
+    expect(resolveCopies(s, "u1", T2)).toBe("ask");
   });
 });
