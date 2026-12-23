@@ -98,7 +98,8 @@ export function Profile({ openPage }: { openPage: OpenPage }) {
         <button className="linkrow" onClick={() => openPage("friends")}><span>Amis et échanges</span><span>{e.friends.length > 0 ? e.friends.length : "›"}</span></button>
         <button className="linkrow" onClick={() => openPage("atelier")}><span>Atelier de Basile (expertise)</span><span>{gradeReady > 0 ? <span className="tabbadge" style={{ position: "static", display: "inline-grid" }}>{gradeReady}</span> : g.grading.length > 0 ? `${g.grading.length} en cours` : "›"}</span></button>
         <button className="linkrow" onClick={() => setRem(true)}><span>Rappel de séance</span><span>{e.reminder ? `${e.reminder.time}` : "›"}</span></button>
-        <button className="linkrow" onClick={() => setNotif(true)}><span>Notifications</span><span>›</span></button>
+        {/* notifications : cachées tant que la clé NEXT_PUBLIC_VAPID_PUBLIC_KEY n’est pas dans Vercel */}
+        {pushConfigured && <button className="linkrow" onClick={() => setNotif(true)}><span>Notifications</span><span>›</span></button>}
         <button className="linkrow" onClick={() => setInstall(true)}><span>Mettre GymDeck sur l’écran d’accueil</span><span>›</span></button>
         <button className="linkrow" onClick={() => setTuto(true)}><span>Revoir le tutoriel</span><span>›</span></button>
         <button className="linkrow" onClick={() => { g.resetCombatTuto(); g.say("Le guide reviendra à ton prochain combat"); }}><span>Revoir le guide des combats</span><span>›</span></button>
@@ -229,7 +230,7 @@ function ReminderSheet({ onClose }: { onClose: () => void }) {
   return (
     <Sheet onClose={onClose} label="Rappel de séance">
       <div className="sheet-title">Rappel de séance</div>
-      <p>Choisis tes jours et ton heure. Tu verras un rappel dans l’appli ; pour être prévenu même appli fermée, active les notifications (Profil → Notifications) ou ajoute-le à ton agenda.</p>
+      <p>Choisis tes jours et ton heure. Tu verras un rappel dans l’appli ; pour être prévenu même appli fermée, {pushConfigured ? "active les notifications (Profil → Notifications) ou " : ""}ajoute-le à ton agenda.</p>
       <div className="daypick">
         {DAY_LABELS.map((l, i) => <button key={i} className={days.includes(i) ? "on" : ""} aria-pressed={days.includes(i)} onClick={() => toggle(i)}>{l}</button>)}
       </div>
