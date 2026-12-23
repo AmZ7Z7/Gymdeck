@@ -9,6 +9,7 @@
     "test": "vitest run",
     "typecheck": "tsc --noEmit --noUnusedLocals --noUnusedParameters",
     "simulate": "tsx scripts/simulate.ts",
+    "parcours": "node scripts/parcours-compte.mjs",
     "captures": "node scripts/captures.mjs captures",
     "contraste": "node scripts/contraste.mjs"
   },

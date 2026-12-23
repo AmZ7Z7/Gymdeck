@@ -43,5 +43,7 @@ Variables d'environnement : `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_AN
 `NEXT_PUBLIC_VAPID_PUBLIC_KEY` (notifications), `NEXT_PUBLIC_HIDE_TEST_TOOLS=1` (cache la fiole des outils de test),
 `NEXT_PUBLIC_TEST_TOOLS_USERS` (comptes qui gardent la fiole).
 
+
+
 ## Limite actuelle
 Les tirages, notes et duels sont calculés dans le navigateur. Pour empêcher toute triche, les mêmes règles passeront plus tard côté serveur (Supabase).
