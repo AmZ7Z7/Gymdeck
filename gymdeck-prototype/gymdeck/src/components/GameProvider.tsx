@@ -22,9 +22,10 @@ import {
   type Consigne, type DuelRecord, type Fight, type Opponent,
 } from "@/lib/duel";
 import {
-  cloudDeleteAccount, cloudEnabled, cloudLoad, cloudResetPassword, cloudSave, cloudSession, cloudSignIn, cloudSignOut, cloudSignUp, cloudStamp, OFFLINE_MSG, type CloudUser,
+  cloudDeleteAccount, cloudEnabled, cloudLoad, cloudOpenRecovery, cloudResetPassword, cloudSave, cloudSession, cloudSignIn, cloudSignOut, cloudSignUp, cloudStamp, cloudUpdatePassword, OFFLINE_MSG, type CloudUser,
 } from "@/lib/cloud";
 import { afterChange, changedElsewhere, isOwnSave, recoverLostAccount, resolveCopies, type SyncInfo } from "@/lib/sync";
+import { recoveryLink } from "@/lib/recovery";
 import { dropKept, keepAside, readKept } from "@/lib/kept";
 import { disablePush } from "@/lib/push";
 import { addGuestCards, loadGuest, saveGuest } from "@/lib/guest";
@@ -46,6 +47,9 @@ export interface Account { email: string; cloud: boolean; userId?: string; /** M
 
 /** Deux parties différentes pour le même compte : c'est au joueur de choisir. `updatedAt` : date de la copie en ligne. */
 export interface CopyChoice { userId: string; remote: PlayerState; updatedAt: string; localAt: number }
+
+/** Retour du lien « mot de passe oublié » : étape affichée. */
+export interface Recovery { step: "loading" | "form" | "done" | "expired" | "offline"; email: string; user?: CloudUser }
 
 /** Session d'ouverture : survit à la fermeture / au rechargement de la page. */
 export interface OpeningSession {
@@ -109,6 +113,12 @@ interface Game {
   signUp: (email: string, password: string, name: string) => Promise<string | null>;
   signIn: (email: string, password: string) => Promise<string | null>;
   resetPassword: (email: string) => Promise<string | null>;
+  /** Écran « Nouveau mot de passe » (null le reste du temps). */
+  recovery: Recovery | null;
+  setNewPassword: (password: string) => Promise<string | null>;
+  /** Mot de passe changé : entre dans le compte et retrouve la partie. */
+  finishRecovery: () => Promise<string | null>;
+  leaveRecovery: () => void;
   localStart: (email: string, name: string) => string | null;
   /** Se déconnecter. « unsent » : une partie pas encore envoyée, rien n'a été fait (rappeler avec `force` pour confirmer). */
   signOut: (force?: boolean) => Promise<"unsent" | null>;
@@ -242,6 +252,13 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
   const choiceRef = useRef<CopyChoice | null>(null);
   const setChoice = (c: CopyChoice | null) => { choiceRef.current = c; setCopyChoice(c); };
   const [reconnect, setReconnect] = useState<{ email: string } | null>(null);
+  const [recovery, setRecoveryState] = useState<Recovery | null>(null);
+  const recoveryRef = useRef<Recovery | null>(null);
+  const setRecovery = (r: Recovery | null) => {
+    recoveryRef.current = r;
+    setRecoveryState(r);
+    if (!r) try { window.history.replaceState(null, "", "/"); } catch { /* ignoré */ }
+  };
 
   /** `auto` : changement que le joueur n'a pas fait lui-même (Marché qui avance, minuit). */
   const commit = useCallback((next: Persisted, auto = false) => {
@@ -309,7 +326,17 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
     sync.current = acc?.cloud ? loadSync() ?? (acc.userId ? { userId: acc.userId, base: null, dirty: false, played: false, savedAt: Date.now() } : null) : null;
     accountRef.current = acc;
     setAccount(acc);
-    if (acc?.cloud) void verifyRef.current();
+    const link = demo || !cloudEnabled ? null : recoveryLink(window.location.search, window.location.hash);
+    if (link) {
+      // lien « mot de passe oublié » : rien d'autre ne touche au compte tant que cet écran est ouvert
+      const known = acc?.email ?? "";
+      setRecovery({ step: link === "expired" ? "expired" : "loading", email: known });
+      if (link !== "expired") void (link === "link" ? cloudOpenRecovery() : cloudSession()).then((s) => {
+        if (recoveryRef.current?.step !== "loading") return;
+        if (s.status === "ok") setRecovery({ step: "form", email: s.user.email, user: s.user });
+        else setRecovery({ step: s.status === "ended" ? "expired" : "offline", email: known });
+      });
+    } else if (acc?.cloud) void verifyRef.current();
     const gr = loadGuest();
     setGuest({ used: !!gr, cards: gr?.cards.length ?? 0 });
     setReady(true);
@@ -456,11 +483,11 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
   /** Demande au serveur si la session est toujours valable, puis compare les copies. Sans réponse, on ne touche à rien. */
   const verify = async () => {
     const acc = accountRef.current;
-    if (!acc?.cloud || verifying.current) return;
+    if (!acc?.cloud || verifying.current || recoveryRef.current) return;
     verifying.current = true;
     try {
       const s = await cloudSession();
-      if (accountRef.current !== acc) return; // déconnecté entre-temps
+      if (accountRef.current !== acc || recoveryRef.current) return; // déconnecté entre-temps
       if (s.status === "ok") await enter(s.user);
       else if (s.status === "ended") {
         // session terminée : il faut se reconnecter, mais la partie et son suivi restent sur le téléphone
@@ -808,6 +835,25 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
 
     resetPassword: (email) => cloudResetPassword(email.trim()),
 
+    recovery,
+    setNewPassword: async (password) => {
+      const r = recoveryRef.current;
+      if (!r) return null;
+      const e = await cloudUpdatePassword(password);
+      if (e === "ended") { setRecovery({ ...r, step: "expired" }); return null; }
+      if (e) return e;
+      setRecovery({ ...r, step: "done" });
+      return null;
+    },
+    finishRecovery: async () => {
+      const r = recoveryRef.current;
+      if (!r?.user) return null;
+      if (!(await enter(r.user))) return OFFLINE_MSG;
+      setRecovery(null);
+      return null;
+    },
+    leaveRecovery: () => { setRecovery(null); void verifyRef.current(); },
+
     localStart: (email, name) => {
       const r = setNameFn(live.current.player, name);
       if (!r.ok) return r.error;
@@ -1008,7 +1054,7 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
       addGc: (n) => commit({ ...live.current, player: { ...live.current.player, gc: live.current.player.gc + n } }),
       reset: () => commit({ player: normalizeState({ ...createAccount(), name: live.current.player.name }, secureRng, parisDay(new Date())), opening: null }),
     },
-  }), [ready, player, opening, toast, today, account, guest, say, commit, runSync, saveAccount, adopt, push, settle, copyChoice, reconnect]);
+  }), [ready, player, opening, toast, today, account, guest, say, commit, runSync, saveAccount, adopt, push, settle, copyChoice, reconnect, recovery]);
 
   return <Ctx.Provider value={game}>{children}</Ctx.Provider>;
 }

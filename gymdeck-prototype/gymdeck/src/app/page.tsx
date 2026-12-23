@@ -7,6 +7,7 @@ import { IconCards, IconCart, IconCombat, IconDumbbell, IconHome, IconUser } fro
 import { Collection } from "@/screens/Collection";
 import { GymDeckTab } from "@/screens/GymDeck";
 import { Home } from "@/screens/Home";
+import { NewPassword } from "@/screens/NewPassword";
 import { Onboarding } from "@/screens/Onboarding";
 import { Opening } from "@/screens/Opening";
 import { Market } from "@/screens/Market";
@@ -157,7 +158,9 @@ function Shell() {
           <button onClick={() => g.exitDemo(true)}>Créer un vrai compte</button>
         </div>
       )}
-      {needsName && g.opening?.guest ? (
+      {g.recovery ? (
+        <NewPassword />
+      ) : needsName && g.opening?.guest ? (
         <Opening key={g.opening.boosterId} go={() => g.closeOpening()} />
       ) : needsName ? (
         <Onboarding />

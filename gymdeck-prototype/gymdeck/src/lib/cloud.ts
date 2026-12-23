@@ -1,4 +1,5 @@
 import type { PlayerState } from "./game";
+import { recoveryRedirect } from "./recovery";
 
 /**
  * Comptes et sauvegarde en ligne (Supabase).
@@ -57,7 +58,8 @@ const frenchError = (m: string) => {
   if (l.includes("password") && l.includes("least")) return "Mot de passe trop court (8 caractères minimum).";
   if (l.includes("email not confirmed")) return "Confirme d'abord ton e-mail (clique sur le lien reçu).";
   if (["failed to fetch", "networkerror", "load failed", "fetch failed", "abort", "http 5"].some((x) => l.includes(x))) return OFFLINE_MSG;
-  if (l.includes("rate limit")) return "Trop d'essais, réessaie dans quelques minutes.";
+  if (l.includes("different from the old")) return "Choisis un mot de passe différent de l’ancien.";
+  if (l.includes("rate limit") || l.includes("security purposes")) return "Trop d'essais, réessaie dans quelques minutes.";
   if (l.includes("invalid") && l.includes("email")) return "Adresse e-mail invalide.";
   return m;
 };
@@ -134,7 +136,7 @@ export async function cloudSignOut() { try { await (await client()).auth.signOut
 
 export async function cloudResetPassword(email: string): Promise<string | null> {
   try {
-    const { error } = await (await client()).auth.resetPasswordForEmail(email, { redirectTo: window.location.origin });
+    const { error } = await (await client()).auth.resetPasswordForEmail(email, { redirectTo: recoveryRedirect(window.location.origin) });
     return error ? frenchError(error.message) : null;
   } catch (e) { return e instanceof Error ? e.message : "Erreur réseau."; }
 }
@@ -161,6 +163,24 @@ export async function cloudSession(): Promise<SessionState> {
     if (user) return { status: "ok", user };
     return { status: sessionEnded(error) ? "ended" : "unreachable" };
   } catch { return { status: "unreachable" }; }
+}
+
+/** Ouvre la session portée par le lien « mot de passe oublié » (l'adresse est lue par le client Supabase à son démarrage). */
+export async function cloudOpenRecovery(): Promise<SessionState> {
+  try {
+    const { error } = await (await client()).auth.initialize();
+    if (error) return { status: error.name === "AuthRetryableFetchError" ? "unreachable" : "ended" };
+  } catch { return { status: "unreachable" }; }
+  return cloudSession();
+}
+
+/** Change le mot de passe du compte connecté. « ended » : le lien n'est plus valable. */
+export async function cloudUpdatePassword(password: string): Promise<string | "ended" | null> {
+  try {
+    const { error } = await (await client()).auth.updateUser({ password });
+    if (!error) return null;
+    return sessionEnded(error) ? "ended" : frenchError(error.message);
+  } catch (e) { return e instanceof Error ? frenchError(e.message) : "Erreur réseau."; }
 }
 
 /** Copie en ligne (null : aucune ; undefined : serveur injoignable). */

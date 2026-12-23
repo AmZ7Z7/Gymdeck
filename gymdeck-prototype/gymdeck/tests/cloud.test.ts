@@ -104,3 +104,24 @@ describe("sauvegarde : un serveur muet n'est jamais pris pour un compte vide", (
     expect(calls.filter((x) => x.includes("/rest/"))).toEqual([]);
   });
 });
+
+describe("mot de passe oublié", () => {
+  it("l'e-mail ramène sur l'écran « Nouveau mot de passe »", async () => {
+    routes["POST /auth/v1/recover"] = { status: 200, body: {} };
+    expect(await (await cloud()).cloudResetPassword("test@exemple.fr")).toBeNull();
+    expect(decodeURIComponent(calls[0]!)).toContain("redirect_to=https://gymdeck.test/?motdepasse=1");
+  });
+
+  it("changement réussi, refusé, ou lien plus valable", async () => {
+    session(false);
+    const c = await cloud();
+    routes["PUT /auth/v1/user"] = { status: 200, body: USER };
+    expect(await c.cloudUpdatePassword("nouveau-mdp")).toBeNull();
+    routes["PUT /auth/v1/user"] = err(422, "same_password", "New password should be different from the old password.");
+    expect(await c.cloudUpdatePassword("nouveau-mdp")).toMatch(/différent de l’ancien/);
+    routes["PUT /auth/v1/user"] = "offline";
+    expect(await c.cloudUpdatePassword("nouveau-mdp")).toBe(c.OFFLINE_MSG);
+    store.clear();
+    expect(await c.cloudUpdatePassword("nouveau-mdp")).toBe("ended");
+  });
+});

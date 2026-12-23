@@ -1,6 +1,5 @@
 import type { Metadata, Viewport } from "next";
 import { preload } from "react-dom";
-import { Analytics } from "@vercel/analytics/next";
 import "@fontsource/barlow/400.css";
 import "@fontsource/barlow/600.css";
 import "@fontsource/barlow-condensed/600-italic.css";
@@ -9,6 +8,7 @@ import "@fontsource/barlow-condensed/800-italic.css";
 import "@fontsource/barlow-condensed/700.css";
 import "./globals.css";
 import "./card-fx.css";
+import { Stats } from "@/components/Stats";
 
 const DESCRIPTION = "Le jeu de cartes à collectionner de la muscu : chaque séance validée te rapporte un booster de 5 cartes. Gratuit, sur téléphone.";
 
@@ -39,7 +39,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body className="fx2">
         {children}
         {/* statistiques de visite Vercel (sans cookie) */}
-        <Analytics />
+        <Stats />
       </body>
     </html>
   );
