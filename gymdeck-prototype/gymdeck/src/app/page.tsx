@@ -232,7 +232,7 @@ function DesktopAside() {
       <ul>
         <li><b>1</b>Va à la salle, valide ta séance : un booster t’attend</li>
         <li><b>2</b>Ouvre-le et collectionne les cartes, de C à la légendaire LR</li>
-        <li><b>3</b>Compose ton deck et affronte les autres joueurs</li>
+        <li><b>3</b>Compose ton deck et affronte des adversaires simulés</li>
       </ul>
       <div className="da-chips"><span>100 % gratuit</span></div>
       <p className="da-fine">Pensé pour le téléphone : ouvre GymDeck sur ton mobile et ajoute-le à ton écran d’accueil.</p>

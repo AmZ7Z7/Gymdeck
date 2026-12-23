@@ -238,6 +238,12 @@ const parcours = {
     if (!hits) throw new Error("le module n'a pas été bloqué, essai non valable");
     block = false; await until("GC en ligne", () => online(u) === gc, 30000);
   },
+  "textes honnêtes : joueurs, attaques, classement et défi annoncés comme simulés": async () => {
+    const d = await phone(); await d.go("/demo"); await d.page.click(".tab:has-text('Combats')");
+    await d.see("Prototype : les adversaires sont des joueurs simulés."); await d.see("Prototype : ces attaques sont simulées."); await d.see(/les autres joueurs du classement sont simulés/); await d.shot("combats");
+    await d.page.evaluate(() => { window.location.hash = "saison"; }); await d.page.getByRole("tab", { name: "Missions" }).click();
+    await d.see("Défi de la semaine · communauté simulée"); await d.see(/le compteur est simulé/); await d.shot("defi");
+  },
   "notifications cachées, rappel de séance gardé": async () => {
     const u = player("notif"), d = await phone(); await d.go(); await d.login(u); await d.page.click(".tab:has-text('Profil')");
     await d.see("Rappel de séance"); same("entrée Notifications", await d.page.locator(".linkrow", { hasText: "Notifications" }).count(), 0);

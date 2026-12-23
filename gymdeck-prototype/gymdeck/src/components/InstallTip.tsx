@@ -107,7 +107,7 @@ export function InstallTip({ auto = true, onClose }: { auto?: boolean; onClose?:
       <div className="installtip">
         <img className="it-icon" src="/apple-touch-icon.png?v=2" alt="" />
         <div className="sheet-title">Mets GymDeck sur ton écran d’accueil</div>
-        <p>Comme une vraie appli : en plein écran, à côté de tes autres applis, et prête pour les notifications.</p>
+        <p>Comme une vraie appli : en plein écran et à côté de tes autres applis.</p>
         {os === "android" && canPrompt ? (
           <button className="btn primary" onClick={() => void installNow()}>Installer GymDeck</button>
         ) : (

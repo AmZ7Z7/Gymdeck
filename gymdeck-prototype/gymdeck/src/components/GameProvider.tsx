@@ -67,6 +67,11 @@ export interface OpeningSession {
   guest?: boolean;
 }
 
+/** Attaques reçues pendant l'absence du joueur : elles sont simulées, on le dit. */
+const defenseMessage = (d: { won: number; total: number; gc: number }) =>
+  d.total === 1 ? (d.won ? `Attaque simulée : ton deck l’a repoussée, +${d.gc} GC` : "Attaque simulée : ton deck ne l’a pas repoussée")
+    : d.won > 0 ? `Attaques simulées : ton deck en a repoussé ${d.won} sur ${d.total}, +${d.gc} GC` : `Attaques simulées : ton deck n’en a repoussé aucune sur ${d.total}`;
+
 interface Persisted { player: PlayerState; opening: OpeningSession | null }
 
 interface Game {
@@ -306,7 +311,7 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
     const norm = normalizeState(initial0.player, secureRng, parisDay(new Date(now0)));
     const def = runDefenses(norm, secureRng, parisDay(new Date(now0)), now0);
     const initial = { ...initial0, player: def.state };
-    if (def.total > 0) setTimeout(() => say(def.won > 0 ? `Ton deck a repoussé ${def.won} attaque${def.won > 1 ? "s" : ""} sur ${def.total} : +${def.gc} GC` : `Ton deck a subi ${def.total} attaque${def.total > 1 ? "s" : ""} sans les repousser`), 1500);
+    if (def.total > 0) setTimeout(() => say(defenseMessage(def)), 1500);
     live.current = initial;
     save(initial);
     setPlayer(initial.player);

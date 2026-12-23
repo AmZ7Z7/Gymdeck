@@ -246,7 +246,7 @@ export function RankingBody() {
       <div className="panel">
         {SEASON_TIERS.map((t, i) => <div className="kv" key={t.label} style={i === SEASON_TIERS.length - 1 ? { borderBottom: 0 } : undefined}><span>{t.label}</span><b><Coin s={16} />{t.reward} GC</b></div>)}
       </div>
-      <p className="warn">Victoire +3 points, égalité ou défaite +1. Le classement repart à zéro chaque mois.</p>
+      <p className="warn">Prototype : les autres joueurs du classement sont simulés. Victoire +3 points, égalité ou défaite +1. Le classement repart à zéro chaque mois.</p>
     </>
   );
 }

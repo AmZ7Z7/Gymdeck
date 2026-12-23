@@ -70,6 +70,7 @@ export function Combats({ go }: { go: (t: Tab) => void }) {
         )}
         <button className="link" style={{ justifySelf: "center" }} onClick={() => setRules(true)}>Règles des combats ›</button>
       </div>
+      <p className="warn">Prototype : les adversaires sont des joueurs simulés.</p>
 
       <div className="panel defense">
         <div className="def-top">
@@ -88,6 +89,7 @@ export function Combats({ go }: { go: (t: Tab) => void }) {
             ))}
           </div>
         ) : <div className="fine">Aucune attaque pour l’instant.</div>}
+        <div className="fine">Prototype : ces attaques sont simulées.</div>
       </div>
 
       {history.length > 0 && (

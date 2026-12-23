@@ -173,10 +173,11 @@ function PassMissions({ openMissions }: { openMissions: () => void }) {
   return (
     <>
       <div className="panel pchal">
-        <div className="pc-head"><IconUsers /><div><span>Défi de la semaine · tous ensemble</span><b>{ch.challenge.label}</b></div></div>
+        <div className="pc-head"><IconUsers /><div><span>Défi de la semaine · communauté simulée</span><b>{ch.challenge.label}</b></div></div>
         <div className="pc-bar"><motion.i initial={{ width: 0 }} animate={{ width: `${(ch.value / ch.challenge.target) * 100}%` }} transition={{ duration: 0.9 }} /></div>
         <div className="pc-nums"><b>{fmt(ch.value)}</b> / {fmt(ch.challenge.target)} {ch.challenge.unit}</div>
         <div className="pc-me">{ch.mine > 0 ? <>Ta participation : <b>{ch.mine}</b></> : ch.challenge.mine}</div>
+        <div className="fine">Prototype : le compteur est simulé. Ta participation, elle, est bien réelle.</div>
         <div className="pc-foot">
           <span>Récompense pour chaque participant : <b>+{ch.reward.xp} pts</b> et <b>+{ch.reward.gc} GC</b></span>
           {ch.claimed ? <span className="mdone"><IconCheck width={18} height={18} /></span> : (
