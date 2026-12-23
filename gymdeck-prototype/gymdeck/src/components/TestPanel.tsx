@@ -20,7 +20,7 @@ export function TestPanel() {
   const dev = useDevMode();
   const tester = !!g.account?.userId && TESTERS.includes(g.account.userId);
   if (process.env.NEXT_PUBLIC_HIDE_TEST_TOOLS === "1" && !tester && !dev) return null;
-  /** Sur le vrai site, un compte testeur ne voit que les boosters garantis : rien qui puisse abîmer sa vraie sauvegarde. */
+  /** Sur le vrai site, un compte testeur n'a ni les sauts dans le temps ni la remise à zéro : ils abîmeraient sa vraie sauvegarde. */
   const full = !process.env.NEXT_PUBLIC_HIDE_TEST_TOOLS || dev;
   const run = (fn: () => void, msg?: string) => { fn(); setOpen(false); if (msg) g.say(msg); };
   const t = g.tools;
@@ -30,16 +30,12 @@ export function TestPanel() {
       {open && (
         <Sheet onClose={() => setOpen(false)} label="Outils de test">
           <div className="sheet-title">Outils de test</div>
-          <p className="fine" style={{ margin: "0 0 8px" }}>{full ? "Ces outils n’existent que dans le prototype." : "Réservé à ton compte. Les cartes obtenues vont dans ta vraie collection."}</p>
+          <p className="fine" style={{ margin: "0 0 8px" }}>{full ? "Ces outils n’existent que dans le prototype." : "Réservé à ton compte. Tout ce que tu ajoutes va dans ta vraie partie."}</p>
           <div className="testgrid">
             <button className="btn primary" style={{ gridColumn: "1 / -1" }} onClick={() => run(() => t.openTestBooster("LR"))}>Booster avec une LÉGENDAIRE</button>
             <button className="btn ghost" style={{ gridColumn: "1 / -1" }} onClick={() => run(() => t.openTestBooster("UR"))}>Booster avec une UR</button>
-            {full && <>
-            <button className="btn ghost small" onClick={() => run(() => t.nextDay(), "Jour suivant simulé")}>+1 jour</button>
-            <button className="btn ghost small" onClick={() => run(() => t.advanceDays(10), "+10 jours simulés")}>+10 jours</button>
-            <button className="btn ghost small" onClick={() => run(() => t.advanceDays(31), "+31 jours : saison terminée")}>+1 mois (saison)</button>
-            <button className="btn ghost small" onClick={() => run(() => t.advanceHours(6), "Marché avancé de 6 h")}>Marché +6 h</button>
             <button className="btn ghost small" onClick={() => run(() => t.addGc(75), "+75 GC")}>+75 GC</button>
+            <button className="btn ghost small" onClick={() => run(() => t.addGc(1000), "+1 000 GC")}>+1 000 GC</button>
             <button className="btn ghost small" onClick={() => run(() => t.giveCard("UR"), "Carte UR de test ajoutée")}>Carte UR</button>
             <button className="btn ghost small" onClick={() => run(() => t.giveCard("LR"), "Carte LR de test ajoutée")}>Carte LR</button>
             <button className="btn ghost small" onClick={() => run(() => t.resetTutorial(), "Le tutoriel se relancera sur l’accueil")}>Tutoriel</button>
@@ -49,6 +45,11 @@ export function TestPanel() {
             <button className="btn ghost small" onClick={() => run(() => t.finishGradings(10), "Expertises terminées : note 10")}>Finir (note 10)</button>
             <button className="btn ghost small" onClick={() => run(() => t.addDuels(3), "+3 duels aujourd’hui")}>+3 duels</button>
             <button className="btn ghost small" onClick={() => run(() => t.addPassXp(130), "+1 palier de passe")}>Passe +1 palier</button>
+            {full && <>
+            <button className="btn ghost small" onClick={() => run(() => t.nextDay(), "Jour suivant simulé")}>+1 jour</button>
+            <button className="btn ghost small" onClick={() => run(() => t.advanceDays(10), "+10 jours simulés")}>+10 jours</button>
+            <button className="btn ghost small" onClick={() => run(() => t.advanceDays(31), "+31 jours : saison terminée")}>+1 mois (saison)</button>
+            <button className="btn ghost small" onClick={() => run(() => t.advanceHours(6), "Marché avancé de 6 h")}>Marché +6 h</button>
             </>}
           </div>
           {full && <button className="btn ghost small" onClick={() => { setOpen(false); setResetAsk(true); }}>Tout réinitialiser…</button>}
