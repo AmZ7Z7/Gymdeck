@@ -232,9 +232,10 @@ export function duplicateIds(s: PlayerState): string[] {
   return out;
 }
 
+/** Défausse en lot. Revérifie chaque carte : la liste a pu vieillir si un autre onglet a joué entre-temps. */
 export function discardMany(s: PlayerState, ids: string[]): Result<{ state: PlayerState; gained: number; shards: number; count: number }> {
   const set = new Set(ids);
-  const removable = s.cards.filter((c) => set.has(c.id) && !s.deck.includes(c.id) && !atWorkshop(s, c.id));
+  const removable = s.cards.filter((c) => set.has(c.id) && !c.grade && !isPrecious(c.rarity) && !s.deck.includes(c.id) && !atWorkshop(s, c.id));
   if (removable.length === 0) return { ok: false, error: "Rien à défausser." };
   const gained = removable.reduce((sum, c) => sum + DISCARD_GC[c.rarity], 0);
   const shards = removable.reduce((sum, c) => sum + SHARDS_DISCARD[c.rarity], 0);

@@ -70,7 +70,7 @@ export function Forge({ back, initialSlug }: { back: () => void; initialSlug?: s
         {dups.length > 0 ? (
           <button className="btn primary small" onClick={() => setRecycle(true)}>Recycler mes {dups.length} doublon{dups.length > 1 ? "s" : ""} · +{dupShards} ✦</button>
         ) : (
-          <p className="fine" style={{ textAlign: "center" }}>Aucun doublon à recycler pour l’instant : ouvre des boosters !</p>
+          <p className="fine" style={{ textAlign: "center" }}>Aucun doublon de C à SSR à recycler pour l’instant : ouvre des boosters !</p>
         )}
       </div>
 

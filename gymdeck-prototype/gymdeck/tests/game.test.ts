@@ -202,6 +202,10 @@ describe("doublons", () => {
     const r = ok(discardMany(s, duplicateIds(s)));
     expect(r.state.cards.filter((c) => c.rarity === "UR" || c.rarity === "LR")).toHaveLength(6);
     expect(duplicateIds({ ...s, cards: cards.filter((c) => c.rarity === "UR" || c.rarity === "LR") })).toEqual([]);
+    // liste devenue ancienne (autre onglet) : UR, LR et cartes notées sont quand même refusées
+    const old = { ...s, cards: cards.map((c) => (c.id === "C2" ? { ...c, grade: 8 } : c)) };
+    expect(discardMany(old, ["C2", "UR2", "LR2"]).ok).toBe(false);
+    expect(ok(discardMany(old, ["C2", "C3", "UR2", "LR2"])).count).toBe(1);
     // une par une, depuis la fiche de la carte : toujours possible
     expect(discardCard(s, "LR3").ok).toBe(true);
   });
