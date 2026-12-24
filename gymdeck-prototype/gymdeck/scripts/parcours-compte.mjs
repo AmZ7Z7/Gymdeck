@@ -244,6 +244,19 @@ const parcours = {
     await d.page.evaluate(() => { window.location.hash = "saison"; }); await d.page.getByRole("tab", { name: "Missions" }).click();
     await d.see("Défi de la semaine · communauté simulée"); await d.see(/le compteur est simulé/); await d.shot("defi");
   },
+  "mise au Marché : effacer puis taper 50 donne 50, jamais sous le minimum": async () => {
+    const d = await phone(); await d.go("/demo"); const p = d.page;
+    await p.click(".tab:has-text('Boutique')"); await p.getByRole("button", { name: /Marché/ }).or(p.getByRole("tab", { name: /Marché/ })).first().click();
+    await p.locator("button.acell").first().click(); const box = p.getByLabel("Ta mise en GC"), ok = p.getByRole("dialog").locator(".btn.primary"); await box.waitFor();
+    const min = Number((await p.getByText(/^Minimum \d+ GC/).innerText()).match(/\d+/)[0]);
+    same("mise proposée", await box.inputValue(), String(min));
+    await box.fill(""); same("champ vide", await box.inputValue(), ""); same("bouton bloqué", await ok.isDisabled(), true); same("texte", await ok.innerText().then((t) => t.toLowerCase()), `mise minimum : ${min} gc`); await d.shot("mise-vide");
+    const want = String(min + 39); await box.pressSequentially(want); same("champ", await box.inputValue(), want); await d.shot("mise-tapee");
+    await p.getByLabel("Moins", { exact: true }).click(); if (Number(await box.inputValue()) >= Number(want)) throw new Error("« Moins » ne baisse pas la mise");
+    await box.fill(""); await p.getByLabel("Plus", { exact: true }).click(); same("« Plus » depuis un champ vide", await box.inputValue(), String(min));
+    const gc = () => p.evaluate(() => JSON.parse(localStorage.getItem("gymdeck:demo:v1")).player.gc), before = await gc();
+    await ok.click(); await until("mise bloquée", async () => (await gc()) === before - min, 4000);
+  },
   "notifications cachées, rappel de séance gardé": async () => {
     const u = player("notif"), d = await phone(); await d.go(); await d.login(u); await d.page.click(".tab:has-text('Profil')");
     await d.see("Rappel de séance"); same("entrée Notifications", await d.page.locator(".linkrow", { hasText: "Notifications" }).count(), 0);
@@ -252,7 +265,7 @@ const parcours = {
 
 let bad = 0;
 const only = process.env.SEUL;
-const jobs = Object.entries(parcours).filter(([k]) => !only || k.includes(only));
+const jobs = Object.entries(parcours).filter(([k]) => !only || only.split("|").some((x) => k.includes(x)));
 // quelques parcours à la fois, pour rester rapide sans surcharger l'ordinateur
 await Promise.all([0, 1, 2, 3].map(async () => {
   for (let j; (j = jobs.shift());) {

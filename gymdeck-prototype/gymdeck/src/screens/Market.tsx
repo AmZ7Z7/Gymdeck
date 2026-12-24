@@ -161,10 +161,13 @@ function HistoryRow({ h }: { h: MarketEntry }) {
 function AuctionSheet({ a, now, onClose }: { a: Auction; now: number; onClose: () => void }) {
   const g = useGame();
   const min = minNextBid(a);
-  const [amount, setAmount] = useState(min);
+  // Ce que le joueur a tapé, tel quel : le champ peut être vide ou sous le minimum pendant la saisie.
+  // null = pas encore touché : la mise proposée suit alors le minimum, même si quelqu'un surenchérit.
+  const [typed, setTyped] = useState<string | null>(null);
   const mineSale = a.seller === ME;
   const leading = a.bidder === ME;
-  const amt = Math.max(min, amount);
+  const amt = typed === null ? min : Number(typed);
+  const tooLow = amt < min;
   const step = bidStep(a);
 
   return (
@@ -191,16 +194,16 @@ function AuctionSheet({ a, now, onClose }: { a: Auction; now: number; onClose: (
       ) : (
         <>
           <div className="stepper">
-            <button aria-label="Moins" onClick={() => setAmount(Math.max(min, amt - step))}>−</button>
-            <input inputMode="numeric" aria-label="Ta mise en GC" value={amt} onChange={(e) => setAmount(Number(e.target.value.replace(/\D/g, "")) || 0)} />
-            <button aria-label="Plus" onClick={() => setAmount(amt + step)}>+</button>
+            <button aria-label="Moins" onClick={() => setTyped(String(Math.max(min, amt - step)))}>−</button>
+            <input inputMode="numeric" aria-label="Ta mise en GC" value={typed ?? min} onChange={(e) => setTyped(e.target.value.replace(/\D/g, "").replace(/^0+/, "").slice(0, 7))} />
+            <button aria-label="Plus" onClick={() => setTyped(String(tooLow ? min : amt + step))}>+</button>
           </div>
           <div className="fine" style={{ textAlign: "center" }}>Minimum {min} GC · tu as {g.player.gc} GC. Tes GC sont bloqués jusqu’à la fin, ou rendus si on te surenchérit.</div>
           <button
             className="btn primary small"
-            disabled={amt > g.player.gc}
+            disabled={tooLow || amt > g.player.gc}
             onClick={() => { const e = g.bid(a.id, amt); if (e) sfx.error(); else sfx.coin(); g.say(e ?? `Tu es en tête avec ${amt} GC`); if (!e) onClose(); }}
-          >{amt > g.player.gc ? `Il manque ${amt - g.player.gc} GC` : `Enchérir · ${amt} GC`}</button>
+          >{tooLow ? `Mise minimum : ${min} GC` : amt > g.player.gc ? `Il manque ${amt - g.player.gc} GC` : `Enchérir · ${amt} GC`}</button>
         </>
       )}
       <button className="btn ghost small" onClick={onClose}>Fermer</button>
