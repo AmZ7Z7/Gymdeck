@@ -273,6 +273,23 @@ const parcours = {
     await d.page.getByText("Garder celle-ci").first().click(); await until("partie du téléphone en ligne", () => online(u) === gc);
     await b.getByText("Quelle partie garder ?").first().waitFor({ state: "detached" }); same("GC", await d.gc(), gc);
   },
+  "nettoyage des doublons : les UR et LR restent, dans la Collection comme dans la Forge": async () => {
+    for (const where of ["collection", "forge"]) {
+      const d = await phone(); await d.go("/demo"); const p = d.page;
+      await p.evaluate(() => {
+        const k = "gymdeck:demo:v1", s = JSON.parse(localStorage.getItem(k)), slug = s.player.cards[0]?.exerciseSlug ?? "squat";
+        s.player.cards.push(...["C", "UR", "LR"].flatMap((rarity) => [1, 2, 3].map((i) => ({ id: "essai-" + rarity + i, obtainedSeq: 900 + i, exerciseSlug: slug, rarity, atq: 100 * i, def: 100 * i, passive: null }))));
+        localStorage.setItem(k, JSON.stringify(s));
+      });
+      await d.go("/demo"); const count = () => p.evaluate(() => { const c = JSON.parse(localStorage.getItem("gymdeck:demo:v1")).player.cards; return ["C", "UR", "LR"].map((r) => c.filter((x) => x.id.startsWith("essai-" + r)).length).join(); });
+      same("cartes de départ", await count(), "3,3,3");
+      await p.click(".tab:has-text('Collection')");
+      if (where === "forge") { await p.click(".forgebtn"); await p.getByRole("button", { name: /^Recycler mes/ }).click(); } else await p.getByRole("button", { name: /^Nettoyer les doublons/ }).click();
+      const box = p.getByRole("dialog"); await box.getByText(/Tes UR, tes LR/).waitFor(); await d.shot("doublons-" + where);
+      await box.locator(".btn.primary").click(); await until("doublons partis", async () => (await count()).startsWith("1,") || (await count()).startsWith("0,"));
+      same("UR et LR gardées (" + where + ")", (await count()).slice(2), "3,3");
+    }
+  },
   "mise au Marché : effacer puis taper 50 donne 50, jamais sous le minimum": async () => {
     const d = await phone(); await d.go("/demo"); const p = d.page;
     await p.click(".tab:has-text('Boutique')"); await p.getByRole("button", { name: /Marché/ }).or(p.getByRole("tab", { name: /Marché/ })).first().click();

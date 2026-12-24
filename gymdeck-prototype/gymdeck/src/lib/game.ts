@@ -207,14 +207,18 @@ export function autoDeck(s: PlayerState): Result<{ state: PlayerState }> {
   return { ok: true, state: { ...s, deck: ids } };
 }
 
+/** Raretés jamais défaussées en lot. */
+export const isPrecious = (r: Rarity) => r === "UR" || r === "LR";
+
 /**
  * Doublons défaussables : pour chaque couple (exercice, rareté), on garde la meilleure carte
  * (celle du deck en priorité) et on propose les autres. Une carte du deck n'est jamais proposée.
+ * Les UR et LR non plus : trop précieuses (et avec un passif) pour partir en lot, elles se défaussent une par une.
  */
 export function duplicateIds(s: PlayerState): string[] {
   const groups = new Map<string, OwnedCard[]>();
   // les cartes expertisées (ou chez Basile) ne sont jamais proposées au nettoyage
-  for (const c of s.cards.filter((x) => !x.grade && !atWorkshop(s, x.id))) {
+  for (const c of s.cards.filter((x) => !x.grade && !isPrecious(x.rarity) && !atWorkshop(s, x.id))) {
     const key = `${c.exerciseSlug}|${c.rarity}`;
     groups.set(key, [...(groups.get(key) ?? []), c]);
   }

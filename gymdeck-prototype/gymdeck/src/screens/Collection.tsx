@@ -214,7 +214,7 @@ export function Collection({ openPage }: { openPage: OpenPage }) {
       {cleaning && (
         <Sheet onClose={() => setCleaning(false)} label="Nettoyer les doublons">
           <div className="sheet-title">Nettoyer les doublons</div>
-          <p>Pour chaque exercice et chaque rareté, on garde ta <b>meilleure carte</b>. {dups.length > 1 ? `Les ${dups.length} cartes en trop sont défaussées` : "La carte en trop est défaussée"} pour <b style={{ color: "var(--lime)" }}>+{dupGain} GC</b> et <b style={{ color: "var(--lime)" }}>+{dupShards} éclats ✦</b> pour la Forge. Les cartes de ton deck ne sont jamais touchées.</p>
+          <p>Pour chaque exercice et chaque rareté, on garde ta <b>meilleure carte</b>. {dups.length > 1 ? `Les ${dups.length} cartes en trop sont défaussées` : "La carte en trop est défaussée"} pour <b style={{ color: "var(--lime)" }}>+{dupGain} GC</b> et <b style={{ color: "var(--lime)" }}>+{dupShards} éclats ✦</b> pour la Forge. Tes UR, tes LR et les cartes de ton deck, notées ou chez Basile ne sont jamais touchées.</p>
           <p className="fine">Action définitive.</p>
           <button
             className="btn primary"

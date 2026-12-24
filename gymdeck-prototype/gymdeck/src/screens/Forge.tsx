@@ -25,7 +25,7 @@ export function Forge({ back, initialSlug }: { back: () => void; initialSlug?: s
   const [confirm, setConfirm] = useState(false);
   const [made, setMade] = useState<OwnedCard | null>(null);
   const [recycle, setRecycle] = useState(false);
-  // doublons : on garde la meilleure carte de chaque exercice et rareté (jamais celles du deck ni celles chez Basile)
+  // doublons : on garde la meilleure carte de chaque exercice et rareté (jamais les UR, les LR, celles du deck ni celles chez Basile)
   const dups = useMemo(() => duplicateIds(g.player), [g.player]);
   const dupShards = dups.reduce((s, id) => s + SHARDS_DISCARD[g.player.cards.find((c) => c.id === id)!.rarity], 0);
 
@@ -115,7 +115,7 @@ export function Forge({ back, initialSlug }: { back: () => void; initialSlug?: s
 
       <div className="panel" style={{ marginTop: 16 }}>
         <div className="row-head" style={{ marginTop: 0 }}><h2 className="section">Gagner des éclats</h2></div>
-        <p className="fine" style={{ marginTop: 0 }}>Chaque carte défaussée (dans ta collection, ou avec « Nettoyer les doublons ») rapporte des GC et des éclats :</p>
+        <p className="fine" style={{ marginTop: 0 }}>Chaque carte défaussée (dans ta collection, ou avec « Nettoyer les doublons ») rapporte des GC et des éclats. Les UR et LR se défaussent seulement une par une, depuis ta collection :</p>
         <div className="odds">
           <div className="odds-row g4 head"><span>Rareté</span><span>Défausse</span><span>Fabrication</span><span /></div>
           {RARITIES.map((r) => (
@@ -132,7 +132,7 @@ export function Forge({ back, initialSlug }: { back: () => void; initialSlug?: s
       {recycle && (
         <Sheet onClose={() => setRecycle(false)} label="Recycler les doublons">
           <div className="sheet-title">Recycler les doublons ?</div>
-          <p>Pour chaque exercice et chaque rareté, on garde ta <b>meilleure carte</b>. {dups.length > 1 ? `Les ${dups.length} cartes en trop sont recyclées` : "La carte en trop est recyclée"} : <b style={{ color: "#8fe0ff" }}>+{dupShards} éclats ✦</b> (et quelques GC). Les cartes de ton deck, notées ou chez Basile ne sont jamais touchées.</p>
+          <p>Pour chaque exercice et chaque rareté, on garde ta <b>meilleure carte</b>. {dups.length > 1 ? `Les ${dups.length} cartes en trop sont recyclées` : "La carte en trop est recyclée"} : <b style={{ color: "#8fe0ff" }}>+{dupShards} éclats ✦</b> (et quelques GC). Tes UR, tes LR et les cartes de ton deck, notées ou chez Basile ne sont jamais touchées.</p>
           <p className="fine">Action définitive.</p>
           <button className="btn primary" onClick={() => {
             const r = g.discardMany(dups);

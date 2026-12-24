@@ -195,6 +195,17 @@ describe("doublons", () => {
     expect(r.state.cards.map((c) => c.id).sort()).toEqual(["c", "d"]);
   });
 
+  it("ne propose jamais les UR ni les LR, même en plusieurs exemplaires", () => {
+    const cards = (["C", "R", "SR", "SSR", "UR", "LR"] as const).flatMap((r) => [mk(r + "1", "x", r, 300, 300), mk(r + "2", "x", r, 200, 200), mk(r + "3", "x", r, 100, 100)]);
+    const s = { ...createAccount(), cards };
+    expect(duplicateIds(s).sort()).toEqual(["C2", "C3", "R2", "R3", "SR2", "SR3", "SSR2", "SSR3"]);
+    const r = ok(discardMany(s, duplicateIds(s)));
+    expect(r.state.cards.filter((c) => c.rarity === "UR" || c.rarity === "LR")).toHaveLength(6);
+    expect(duplicateIds({ ...s, cards: cards.filter((c) => c.rarity === "UR" || c.rarity === "LR") })).toEqual([]);
+    // une par une, depuis la fiche de la carte : toujours possible
+    expect(discardCard(s, "LR3").ok).toBe(true);
+  });
+
   it("complétion : couples exercice+rareté distincts", () => {
     const s = { ...createAccount(), cards: [mk("a", "x", "R", 1, 1), mk("b", "x", "R", 2, 2), mk("c", "y", "R", 1, 1)] };
     expect(completion(s)).toEqual({ owned: 2, total: 192 });
