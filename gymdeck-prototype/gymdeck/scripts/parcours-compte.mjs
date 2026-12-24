@@ -244,6 +244,35 @@ const parcours = {
     await d.page.evaluate(() => { window.location.hash = "saison"; }); await d.page.getByRole("tab", { name: "Missions" }).click();
     await d.see("Défi de la semaine · communauté simulée"); await d.see(/le compteur est simulé/); await d.shot("defi");
   },
+  "deux onglets en démo : l'onglet inactif n'efface pas ce qui est joué dans l'autre": async () => {
+    const d = await phone(); await d.go("/demo"); const b = await d.ctx.newPage(); await b.goto(`${SITE}/demo`); await b.locator(".tabbar").waitFor(); await sleep(1000);
+    const game = () => d.page.evaluate(() => JSON.parse(localStorage.getItem("gymdeck:demo:v1")).player), before = await game();
+    await d.page.bringToFront(); await d.page.click(".tab:has-text('Boutique')"); await d.page.getByRole("button", { name: /75/ }).first().click(); await d.page.getByRole("dialog").locator(".btn.primary").click();
+    await until("achat enregistré", async () => (await game()).boosters.length === before.boosters.length + 1); const bought = await game();
+    await b.bringToFront(); await sleep(21000); const after = await game(); // le Marché de l'onglet B avance tout seul toutes les 20 s
+    same("booster gardé", after.boosters.length, bought.boosters.length); if (after.gc < bought.gc || after.gc >= before.gc) throw new Error(`GC : ${before.gc} → ${bought.gc} → ${after.gc}`);
+    await b.click(".tab:has-text('Boutique')"); await until("solde à jour dans l'onglet B", async () => (await b.locator(".screen .topbar").innerText()).replace(/\D/g, "") === String((await game()).gc));
+  },
+  "deux onglets avec un compte : tout s'additionne, aucune question, déconnexion commune": async () => {
+    const u = player("onglets"), d = await phone(); await d.go(); await d.login(u); await sleep(1000);
+    const b = await d.ctx.newPage(); await b.goto(SITE); await b.locator(".tabbar").waitFor(); await sleep(1500); const start = await d.gc();
+    const plus = async (p) => { await p.bringToFront(); const g = await d.gc(); await p.click(".testfab"); await p.click("text=+75 GC"); await until("+75 GC", async () => (await d.gc()) === g + 75, 3000); await p.keyboard.press("Escape"); };
+    await plus(d.page); await d.page.reload(); await d.page.locator(".tabbar").waitFor(); await plus(d.page);
+    await b.click(".testfab"); await b.click("text=+75 GC"); await until("les 3 gains additionnés", async () => (await d.gc()) === start + 225, 3000);
+    await until("GC en ligne", () => online(u) === start + 225); await sleep(21000);
+    same("GC ensuite", await d.gc(), start + 225); same("GC en ligne ensuite", online(u), start + 225);
+    for (const p of [d.page, b]) same("aucune question", await p.getByText("Quelle partie garder ?").count(), 0);
+    for (const p of [b, d.page]) { await p.bringToFront(); await p.keyboard.press("Escape"); await sleep(500); } await d.logout(); await d.page.locator("#email").waitFor(); await b.locator("#email").waitFor(); await sleep(2500); same("partie en ligne intacte", online(u), start + 225);
+    await d.login(u); await b.locator(".tabbar").waitFor(); same("GC après reconnexion", await d.gc(), start + 225);
+  },
+  "deux onglets et un autre appareil : une seule réponse suffit": async () => {
+    const u = player("onglets2"), d = await phone(); await d.go(); await d.login(u); await sleep(1000);
+    const b = await d.ctx.newPage(); await b.goto(SITE); await b.locator(".tabbar").waitFor(); await sleep(1500);
+    await d.offline(true); await d.plus75(); const gc = await d.gc(); otherDevice(u); await d.offline(false);
+    for (const p of [d.page, b]) await p.getByText("Quelle partie garder ?").first().waitFor({ timeout: 30000 });
+    await d.page.getByText("Garder celle-ci").first().click(); await until("partie du téléphone en ligne", () => online(u) === gc);
+    await b.getByText("Quelle partie garder ?").first().waitFor({ state: "detached" }); same("GC", await d.gc(), gc);
+  },
   "mise au Marché : effacer puis taper 50 donne 50, jamais sous le minimum": async () => {
     const d = await phone(); await d.go("/demo"); const p = d.page;
     await p.click(".tab:has-text('Boutique')"); await p.getByRole("button", { name: /Marché/ }).or(p.getByRole("tab", { name: /Marché/ })).first().click();

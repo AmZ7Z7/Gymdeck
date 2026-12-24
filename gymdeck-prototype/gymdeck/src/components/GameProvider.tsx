@@ -25,6 +25,7 @@ import {
   cloudDeleteAccount, cloudEnabled, cloudLoad, cloudOpenRecovery, cloudResetPassword, cloudSave, cloudSession, cloudSignIn, cloudSignOut, cloudSignUp, cloudStamp, cloudUpdatePassword, OFFLINE_MSG, type CloudUser,
 } from "@/lib/cloud";
 import { afterChange, changedElsewhere, isOwnSave, recoverLostAccount, resolveCopies, type SyncInfo } from "@/lib/sync";
+import { sharedCell } from "@/lib/tabs";
 import { recoveryLink } from "@/lib/recovery";
 import { dropKept, keepAside, readKept } from "@/lib/kept";
 import { disablePush } from "@/lib/push";
@@ -210,9 +211,6 @@ function load(): Persisted | null {
     return null;
   }
 }
-function save(p: Persisted) {
-  try { localStorage.setItem(storageKey, JSON.stringify(p)); } catch { /* stockage indisponible */ }
-}
 /** Partie démo : reprise si elle date de moins de 12 h, sinon une nouvelle, complète. */
 function loadDemo(): Persisted {
   try {
@@ -226,9 +224,10 @@ function loadDemo(): Persisted {
 function loadSync(): SyncInfo | null {
   try { const raw = localStorage.getItem(SYNC_KEY); return raw ? (JSON.parse(raw) as SyncInfo) : null; } catch { return null; }
 }
-function saveSync(s: SyncInfo | null) {
-  try { if (s) localStorage.setItem(SYNC_KEY, JSON.stringify(s)); else localStorage.removeItem(SYNC_KEY); } catch { /* ignoré */ }
+function saveSync(s: SyncInfo) {
+  try { localStorage.setItem(SYNC_KEY, JSON.stringify(s)); } catch { /* ignoré */ }
 }
+const accountText = () => { try { return localStorage.getItem(ACCOUNT_KEY); } catch { return null; } };
 
 export function GameProvider({ children }: { children: React.ReactNode }) {
   const [ready, setReady] = useState(false);
@@ -240,15 +239,31 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
   const accountRef = useRef<Account | null>(null);
   const syncTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  // Copie synchrone pour que chaque action lise le dernier état, même enchaînée dans le même tick.
-  const live = useRef<Persisted>({ player, opening });
-  // Sauvegarde en ligne (compte connecté seulement) : voir src/lib/sync.ts.
-  const sync = useRef<SyncInfo | null>(null);
   const rev = useRef(0); // compte les changements, pour savoir si d'autres ont eu lieu pendant un envoi
+  // Copie synchrone pour que chaque action lise le dernier état, même enchaînée dans le même tick
+  // ou joué dans un autre onglet (voir src/lib/tabs.ts). L'affecter l'enregistre sur l'appareil.
+  const [live] = useState(() => sharedCell<Persisted>({
+    key: () => storageKey,
+    initial: { player, opening },
+    onForeign: () => {
+      rev.current++;
+      // après le rendu ou l'action en cours, et toujours avec la toute dernière version
+      queueMicrotask(() => { const p = live.current; setPlayer(p.player); setOpening(p.opening); });
+    },
+  }));
+  // Sauvegarde en ligne (compte connecté seulement) : voir src/lib/sync.ts. Suivi commun à tous les onglets.
+  const [sync] = useState(() => sharedCell<SyncInfo | null>({
+    key: () => SYNC_KEY,
+    initial: null,
+    whenRemoved: null,
+    // un autre onglet a répondu à « Quelle partie garder ? » : la question n'a plus lieu d'être ici
+    onForeign: (s, before) => { if (choiceRef.current && (s?.userId !== before?.userId || s?.base !== before?.base)) setChoice(null); },
+  }));
   const pushing = useRef<Promise<void> | null>(null);
   const pushAgain = useRef(false);
   const pushRef = useRef<() => Promise<void>>(async () => {});
-  const setSync = (s: SyncInfo | null) => { sync.current = s; saveSync(s); };
+  const setSync = (s: SyncInfo | null) => { sync.current = s; };
+  const accountSeen = useRef<string | null>(null); // compte écrit sur l'appareil, vu en dernier par cet onglet
   /** Vrai quand le serveur a confirmé la session et que les deux copies ont été comparées. */
   const verified = useRef(false);
   const verifying = useRef(false);
@@ -267,8 +282,7 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
 
   /** `auto` : changement que le joueur n'a pas fait lui-même (Marché qui avance, minuit). */
   const commit = useCallback((next: Persisted, auto = false) => {
-    live.current = next;
-    save(next); // écrit AVANT toute animation : le tirage ne peut pas être relancé
+    live.current = next; // écrit AVANT toute animation : le tirage ne peut pas être relancé
     setPlayer(next.player);
     setOpening(next.opening);
     // sauvegarde en ligne (au plus une fois toutes les 2 s)
@@ -285,7 +299,6 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
   const adopt = useCallback((state: PlayerState, updatedAt: string, userId: string) => {
     const next: Persisted = { player: normalizeState(state, secureRng, parisDay(new Date())), opening: null };
     live.current = next;
-    save(next);
     setPlayer(next.player);
     setOpening(null);
     setSync({ userId, base: updatedAt, dirty: false, savedAt: Date.now() });
@@ -295,6 +308,7 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
     accountRef.current = a;
     setAccount(a);
     try { if (a) localStorage.setItem(ACCOUNT_KEY, JSON.stringify(a)); else localStorage.removeItem(ACCOUNT_KEY); } catch { /* ignoré */ }
+    accountSeen.current = accountText();
   }, []);
 
   /** Horloge du jeu : l'heure réelle + un décalage de jours (outil de test). */
@@ -312,8 +326,8 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
     const def = runDefenses(norm, secureRng, parisDay(new Date(now0)), now0);
     const initial = { ...initial0, player: def.state };
     if (def.total > 0) setTimeout(() => say(defenseMessage(def)), 1500);
+    live.start(initial);
     live.current = initial;
-    save(initial);
     setPlayer(initial.player);
     setOpening(initial.opening);
     // compte : sauvegarde ancienne (prototype) avec pseudo → compte local automatique
@@ -328,7 +342,9 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
       acc = { email: "", cloud: true, userId: track0.userId };
       saveSync(recoverLostAccount(track0));
     }
-    sync.current = acc?.cloud ? loadSync() ?? (acc.userId ? { userId: acc.userId, base: null, dirty: false, played: false, savedAt: Date.now() } : null) : null;
+    // la démo n'a pas de sauvegarde en ligne : elle ne regarde jamais celle du vrai compte
+    if (!demo) sync.start(acc?.cloud ? loadSync() ?? (acc.userId ? { userId: acc.userId, base: null, dirty: false, played: false, savedAt: Date.now() } : null) : null);
+    accountSeen.current = accountText();
     accountRef.current = acc;
     setAccount(acc);
     const link = demo || !cloudEnabled ? null : recoveryLink(window.location.search, window.location.hash);
@@ -346,6 +362,22 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
     setGuest({ used: !!gr, cards: gr?.cards.length ?? 0 });
     setReady(true);
   }, [saveAccount]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // plusieurs onglets ouverts : ce qui est joué dans l'un apparaît tout de suite dans les autres
+  useEffect(() => {
+    if (!ready) return;
+    const check = () => {
+      // connexion ou déconnexion dans un autre onglet : on repart de zéro avec le bon compte (tout est déjà enregistré)
+      if (!accountRef.current?.demo && !recoveryRef.current && accountText() !== accountSeen.current) { window.location.reload(); return; }
+      void live.current; // relit la partie et son suivi s'ils ont changé
+      void sync.current;
+    };
+    const onShow = () => { if (document.visibilityState === "visible") check(); };
+    window.addEventListener("storage", check);
+    window.addEventListener("pageshow", check);
+    document.addEventListener("visibilitychange", onShow);
+    return () => { window.removeEventListener("storage", check); window.removeEventListener("pageshow", check); document.removeEventListener("visibilitychange", onShow); };
+  }, [ready, live, sync]);
 
   // passage à minuit (jour de Paris) pendant que l'appli est ouverte : missions et saison se remettent à jour
   useEffect(() => {
@@ -425,14 +457,17 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
     const sendOnce = async () => {
       const s = sync.current;
       if (!s || !s.dirty || choiceRef.current) return;
+      const sending = live.current.player; // lu avant `rev` : la lecture peut reprendre ce qu'un autre onglet vient de jouer
       const startRev = rev.current;
       // même date tant que la réponse n'est pas arrivée : si le réseau coupe au milieu, on reconnaîtra notre envoi
       const stamp = s.sent ?? new Date().toISOString();
       if (!s.sent) setSync({ ...s, sent: stamp });
-      const r = await cloudSave(s.userId, live.current.player, s.base, stamp);
+      const r = await cloudSave(s.userId, sending, s.base, stamp);
       const cur = sync.current;
       if (!cur || cur.userId !== s.userId) return; // déconnecté entre-temps
       if (r.ok) {
+        if (cur.base !== s.base) return; // un autre onglet a déjà enregistré une version plus récente
+        void live.current; // un autre onglet a pu jouer pendant l'envoi : `rev` en tient compte
         const again = rev.current !== startRev;
         setSync({ ...cur, base: r.updatedAt, dirty: again, played: again ? cur.played : false, sent: undefined });
       } else if (r.conflict) {
